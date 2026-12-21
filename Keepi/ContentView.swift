@@ -15,7 +15,11 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if !notFirstTime {
+            if ProcessInfo.processInfo.arguments.contains("-mockData") {
+                MainTabView()
+                    .navigationBarBackButtonHidden(true)
+                    .preferredColorScheme(.light)
+            } else if !notFirstTime {
                 OnboardingTabView(notFirstTime: $notFirstTime)
             } else {
                 MainTabView()

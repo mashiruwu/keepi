@@ -61,6 +61,20 @@ class HomeInteractor: ObservableObject {
     }
 
     func loadData() {
+        if ProcessInfo.processInfo.arguments.contains("-mockData") {
+            self.listEnvelopes = [
+                Envelope(id: "env1", name: "Groceries", icon: "cart", monthlyBudget: 500, createdAt: Date(), updatedAt: Date()),
+                Envelope(id: "env2", name: "Leisure", icon: "ticket", monthlyBudget: 200, createdAt: Date(), updatedAt: Date()),
+                Envelope(id: "env3", name: "Transport", icon: "car", monthlyBudget: 150, createdAt: Date(), updatedAt: Date())
+            ]
+            self.listTransactions = [
+                TransactionModel(id: "t1", name: "Whole Foods", value: 45.50, envelopeId: "env1", feeling: 4, date: Date().addingTimeInterval(-3600), reflectionCompleted: true, type: .expense),
+                TransactionModel(id: "t2", name: "Cinema", value: 15.00, envelopeId: "env2", feeling: 3, date: Date().addingTimeInterval(-86400), reflectionCompleted: true, type: .expense),
+                TransactionModel(id: "t3", name: "Uber", value: 12.00, envelopeId: "env3", feeling: 2, date: Date().addingTimeInterval(-86400 * 2), reflectionCompleted: true, type: .expense)
+            ]
+            return
+        }
+
         rulesListManager.refreshUserIdIfNeeded()
         transactionListManager.fetchTransactions { error in
             if let error {

@@ -12,6 +12,10 @@ class StoreKitPremiumManager: ObservableObject, PremiumAccessProviding {
     private let productId = "premiumMonthly"
     
     init() {
+        if ProcessInfo.processInfo.arguments.contains("-mockData") {
+            hasPremium = true
+            return
+        }
         updateListenerTask = listenForTransactions()
         Task {
             await fetchProducts()
