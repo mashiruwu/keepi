@@ -230,7 +230,7 @@ struct PaywallView: View {
         if isLifetime(p) { return String(localized: "One-time purchase. No subscription.") }
         let period = p.subscription?.subscriptionPeriod.unit == .year ? String(localized: "year") : String(localized: "month")
         if let trial = freeTrial(p) {
-            return String(localized: "Free for \(PlanCopy.periodText(value: trial.period.value, unit: trial.period.unit)), then \(p.displayPrice)/\(period). Cancel anytime in Settings at least 24 hours before the trial ends and you won't be charged.")
+            return String(localized: "Free for \(PlanCopy.periodText(value: trial.period.value, unit: trial.period.unit)), then \(p.displayPrice)/\(period). Renews automatically until cancelled at least 24 hours before the trial ends. Manage in Settings › Apple ID › Subscriptions.")
         }
         return String(localized: "\(p.displayPrice)/\(period). Renews automatically until cancelled at least 24 hours before the period ends. Manage in Settings › Apple ID › Subscriptions.")
     }
@@ -245,9 +245,11 @@ struct PaywallView: View {
                 let success = try await store.purchase(product)
                 isPurchasing = false
                 if success { KHaptics.success(); dismiss() }
+                else if store.lastPurchaseWasPending { errorMessage = "Purchase pending approval. Keepi Plus unlocks as soon as it's approved." }
             } catch {
                 isPurchasing = false
-                errorMessage = "The purchase couldn't be completed. You weren't charged — please try again."
+                // A verification failure can follow a real charge, so don't promise "not charged".
+                errorMessage = "The purchase couldn't be completed. Please try again or restore purchases."
             }
         }
     }

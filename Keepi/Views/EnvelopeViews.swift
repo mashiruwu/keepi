@@ -105,7 +105,7 @@ struct EnvelopeEditorView: View {
                                         .background(icon == symbol ? KColor.primary : KColor.surface, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel(symbol.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
+                                .accessibilityLabel(EnvelopeIcon.spokenName(symbol))
                                 .accessibilityAddTraits(icon == symbol ? .isSelected : [])
                             }
                         }
@@ -172,7 +172,11 @@ struct EnvelopeEditorView: View {
         guard let existing else { return }
         interactor.removeEnvelope(envelopeId: existing.id) { error in
             DispatchQueue.main.async {
-                if error == nil { dismiss() }
+                if let error {
+                    // Show it here: the main alert sits under this sheet.
+                    errorMessage = error.localizedDescription
+                    interactor.errorMessage = nil
+                } else { dismiss() }
             }
         }
     }

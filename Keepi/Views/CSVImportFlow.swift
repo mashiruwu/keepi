@@ -307,11 +307,11 @@ struct CSVColumnMappingView: View {
                             .foregroundColor(KColor.label)
 
                         VStack(spacing: 12) {
-                            mappingPicker(title: "Transaction title", selection: $selectedTitle)
-                            mappingPicker(title: "Date", selection: $selectedDate)
-                            mappingPicker(title: "Amount", selection: $selectedAmount)
-                            mappingPicker(title: "Category", selection: $selectedCategory, optional: true)
-                            mappingPicker(title: "Description", selection: $selectedDescription, optional: true)
+                            mappingPicker(title: String(localized: "Transaction title"), selection: $selectedTitle)
+                            mappingPicker(title: String(localized: "Date"), selection: $selectedDate)
+                            mappingPicker(title: String(localized: "Amount"), selection: $selectedAmount)
+                            mappingPicker(title: String(localized: "Category"), selection: $selectedCategory, optional: true)
+                            mappingPicker(title: String(localized: "Description"), selection: $selectedDescription, optional: true)
                         }
                     }
                     .padding()

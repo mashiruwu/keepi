@@ -980,7 +980,7 @@
 "Worth it" = "Valeu a pena";
 
 /* No comment provided by engineer. */
-"Would skip" = "Pularia";
+"Would skip" = "Não compraria de novo";
 
 /* No comment provided by engineer. */
 "Would you buy it again?" = "Você compraria de novo?";
@@ -1027,3 +1027,43 @@
 /* No comment provided by engineer. */
 "Your week in review is ready" = "O resumo da sua semana está pronto";
 
+/* Added in the review pass */
+"An envelope with this name already exists." = "Já existe um envelope com esse nome.";
+"Cannot add entry without an authenticated user." = "Não foi possível adicionar a entrada sem uma conta conectada.";
+"Cannot add envelope without an authenticated user." = "Não foi possível criar o envelope sem uma conta conectada.";
+"Cannot delete an envelope without an authenticated user." = "Não foi possível apagar o envelope sem uma conta conectada.";
+"Cannot load entries without an authenticated user." = "Não foi possível carregar as entradas sem uma conta conectada.";
+"Cannot load envelopes without an authenticated user." = "Não foi possível carregar os envelopes sem uma conta conectada.";
+"Cannot update an entry without an authenticated user." = "Não foi possível atualizar a entrada sem uma conta conectada.";
+"Cannot update an envelope without an authenticated user." = "Não foi possível atualizar o envelope sem uma conta conectada.";
+"Category" = "Categoria";
+"Date" = "Data";
+"Description" = "Descrição";
+"Transaction title" = "Título da transação";
+"Move or delete entries before removing this envelope." = "Mova ou apague as entradas antes de remover este envelope.";
+"No signed-in account was found." = "Nenhuma conta conectada foi encontrada.";
+"Selected entry no longer exists." = "A entrada escolhida não existe mais.";
+"Selected envelope no longer exists." = "O envelope escolhido não existe mais.";
+"This entry was already saved." = "Esta entrada já foi salva.";
+"Purchase pending approval. Keepi Plus unlocks as soon as it's approved." = "Compra aguardando aprovação. O Keepi Plus é liberado assim que for aprovada.";
+"The purchase couldn't be completed. Please try again or restore purchases." = "A compra não foi concluída. Tente de novo ou restaure as compras.";
+"Free for %@, then %@/%@. Renews automatically until cancelled at least 24 hours before the trial ends. Manage in Settings › Apple ID › Subscriptions." = "Grátis por %@, depois %@/%@. Renova automaticamente até ser cancelada pelo menos 24 horas antes do fim do teste. Gerencie em Ajustes › Apple ID › Assinaturas.";
+"Shopping" = "Compras";
+"Food" = "Comida";
+"Coffee" = "Café";
+"Home" = "Casa";
+"Car" = "Carro";
+"Bus" = "Ônibus";
+"Utilities" = "Contas de casa";
+"Wellbeing" = "Bem-estar";
+"Health" = "Saúde";
+"Gifts" = "Presentes";
+"Travel" = "Viagem";
+"Games" = "Jogos";
+"Books" = "Livros";
+"Pets" = "Pets";
+"Treats" = "Mimos";
+"Movies" = "Filmes";
+"Fitness" = "Academia";
+"Bills" = "Contas";
+"Favorites" = "Favoritos";

@@ -32,7 +32,7 @@ enum DailyWidgetDataStore {
 
     static func save(trades: [TransactionModel], streak: Int = 0, week: [Bool] = [], calendar: Calendar = .current) {
         let todayTrades = trades
-            .filter { calendar.isDateInToday($0.date) }
+            .filter { calendar.isDateInToday($0.date) && $0.type == .expense } // "Spent today" lists spending only
             .sorted { $0.date > $1.date }
         let totalSpent = todayTrades.reduce(Decimal.zero) { $0 + $1.spendingAmount }
         let entries = todayTrades.map {

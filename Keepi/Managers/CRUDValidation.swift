@@ -9,8 +9,11 @@ enum CRUDValidation {
 
     static func envelopeId(from name: String) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let id = trimmed.replacingOccurrences(of: " ", with: "")
-        return id.isEmpty ? nil : id
+        // Firestore document ids can't contain "/", be "." or "..", or look like "__x__".
+        var id = trimmed.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "/", with: "-")
+        if id.hasPrefix("__") && id.hasSuffix("__") { id = id.trimmingCharacters(in: CharacterSet(charactersIn: "_")) }
+        guard !id.isEmpty, id != ".", id != ".." else { return nil }
+        return id
     }
 
     static func canDeleteEnvelope(envelopeId: String, trades: [TransactionModel]) -> Bool {

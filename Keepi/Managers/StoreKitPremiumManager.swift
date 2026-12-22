@@ -97,7 +97,11 @@ class StoreKitPremiumManager: ObservableObject, PremiumAccessProviding {
         hasPremium = isPremium
     }
 
+    /// True after a purchase that waits for approval (Ask to Buy, SCA).
+    private(set) var lastPurchaseWasPending = false
+
     func purchase(_ product: Product) async throws -> Bool {
+        lastPurchaseWasPending = false
         let result = try await product.purchase()
         switch result {
         case .success(let verification):
@@ -105,7 +109,10 @@ class StoreKitPremiumManager: ObservableObject, PremiumAccessProviding {
             await updateCustomerProductStatus()
             await transaction.finish()
             return true
-        case .userCancelled, .pending:
+        case .pending:
+            lastPurchaseWasPending = true
+            return false
+        case .userCancelled:
             return false
         @unknown default:
             return false

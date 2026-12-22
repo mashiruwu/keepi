@@ -22,7 +22,7 @@ struct TodayView: View {
         interactor.listTransactions.filter { Calendar.current.isDateInToday($0.date) }.sorted { $0.date > $1.date }
     }
     private var spentToday: Decimal { todayEntries.reduce(0) { $0 + $1.spendingAmount } }
-    private var entryDates: [Date] { interactor.listTransactions.map(\.date) }
+    private var entryDates: [Date] { HabitEngine.activityDates(interactor.listTransactions) }
     private var streak: Int { HabitEngine.currentStreak(entryDates: entryDates, noSpendDays: habits.noSpendDays) }
     private var week: [Bool] { HabitEngine.lastSevenDays(entryDates: entryDates, noSpendDays: habits.noSpendDays) }
     private var pendingCount: Int {
@@ -274,8 +274,8 @@ struct TodayView: View {
     }
 
     private func entrySaved(_ entry: TransactionModel) {
-        if habits.isNoSpend() { habits.toggleNoSpend() }
-        let newStreak = HabitEngine.currentStreak(entryDates: entryDates + [entry.date], noSpendDays: habits.noSpendDays)
+        if entry.type == .expense, Calendar.current.isDateInToday(entry.date), habits.isNoSpend() { habits.toggleNoSpend() }
+        let newStreak = HabitEngine.currentStreak(entryDates: HabitEngine.activityDates(interactor.listTransactions + [entry]), noSpendDays: habits.noSpendDays)
         if entry.type == .expense && !entry.reflectionCompleted {
             showToast("Saved — it's waiting in Reflect")
         } else if newStreak > 1 {

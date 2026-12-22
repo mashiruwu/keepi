@@ -980,7 +980,7 @@
 "Worth it" = "Valió la pena";
 
 /* No comment provided by engineer. */
-"Would skip" = "Me lo saltaría";
+"Would skip" = "No lo volvería a comprar";
 
 /* No comment provided by engineer. */
 "Would you buy it again?" = "¿Lo volverías a comprar?";
@@ -1027,3 +1027,43 @@
 /* No comment provided by engineer. */
 "Your week in review is ready" = "El resumen de tu semana está listo";
 
+/* Added in the review pass */
+"An envelope with this name already exists." = "Ya existe un sobre con ese nombre.";
+"Cannot add entry without an authenticated user." = "No se puede añadir la entrada sin una cuenta conectada.";
+"Cannot add envelope without an authenticated user." = "No se puede crear el sobre sin una cuenta conectada.";
+"Cannot delete an envelope without an authenticated user." = "No se puede borrar el sobre sin una cuenta conectada.";
+"Cannot load entries without an authenticated user." = "No se pueden cargar las entradas sin una cuenta conectada.";
+"Cannot load envelopes without an authenticated user." = "No se pueden cargar los sobres sin una cuenta conectada.";
+"Cannot update an entry without an authenticated user." = "No se puede actualizar la entrada sin una cuenta conectada.";
+"Cannot update an envelope without an authenticated user." = "No se puede actualizar el sobre sin una cuenta conectada.";
+"Category" = "Categoría";
+"Date" = "Fecha";
+"Description" = "Descripción";
+"Transaction title" = "Título de la transacción";
+"Move or delete entries before removing this envelope." = "Mueve o borra las entradas antes de quitar este sobre.";
+"No signed-in account was found." = "No se encontró ninguna cuenta conectada.";
+"Selected entry no longer exists." = "La entrada elegida ya no existe.";
+"Selected envelope no longer exists." = "El sobre elegido ya no existe.";
+"This entry was already saved." = "Esta entrada ya se guardó.";
+"Purchase pending approval. Keepi Plus unlocks as soon as it's approved." = "Compra pendiente de aprobación. Keepi Plus se activa en cuanto se apruebe.";
+"The purchase couldn't be completed. Please try again or restore purchases." = "No se pudo completar la compra. Inténtalo de nuevo o restaura las compras.";
+"Free for %@, then %@/%@. Renews automatically until cancelled at least 24 hours before the trial ends. Manage in Settings › Apple ID › Subscriptions." = "Gratis durante %@, después %@/%@. Se renueva automáticamente hasta que la canceles al menos 24 horas antes de que termine la prueba. Gestiónala en Ajustes › ID de Apple › Suscripciones.";
+"Shopping" = "Compras";
+"Food" = "Comida";
+"Coffee" = "Café";
+"Home" = "Casa";
+"Car" = "Coche";
+"Bus" = "Autobús";
+"Utilities" = "Suministros";
+"Wellbeing" = "Bienestar";
+"Health" = "Salud";
+"Gifts" = "Regalos";
+"Travel" = "Viajes";
+"Games" = "Juegos";
+"Books" = "Libros";
+"Pets" = "Mascotas";
+"Treats" = "Caprichos";
+"Movies" = "Películas";
+"Fitness" = "Gimnasio";
+"Bills" = "Facturas";
+"Favorites" = "Favoritos";

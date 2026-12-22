@@ -62,10 +62,16 @@ enum HabitEngine {
         guard let newest = calendar.date(byAdding: .day, value: -1, to: today),
               let oldest = calendar.date(byAdding: .day, value: -7, to: today) else { return [] }
         return entries
-            .filter { $0.type == .expense && $0.worthIt == nil && $0.date < newest && $0.date >= oldest && !skipped.contains($0.id) }
+            .filter { $0.type == .expense && $0.reflectionCompleted && $0.worthIt == nil && $0.date < newest && $0.date >= oldest && !skipped.contains($0.id) }
             .sorted { $0.spendingAmount > $1.spendingAmount }
             .prefix(limit)
             .map { $0 }
+    }
+
+    /// Days that count as "showing up": entries logged by hand, never imported
+    /// statement rows (they keep their old dates) or future-dated entries.
+    static func activityDates(_ entries: [TransactionModel], now: Date = Date()) -> [Date] {
+        entries.filter { $0.importMetadata == nil && $0.date <= now }.map(\.date)
     }
 
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {

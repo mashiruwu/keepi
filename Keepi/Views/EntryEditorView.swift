@@ -67,7 +67,7 @@ struct EntryEditorView: View {
                     amountField
                     titleField
                     envelopePicker
-                    DatePicker("When", selection: $date, in: ...Date().addingTimeInterval(60 * 60 * 24 * 366), displayedComponents: [.date, .hourAndMinute])
+                    DatePicker("When", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                         .font(KFont.bodyBold)
                         .tint(KColor.primary)
                     if type == .expense {

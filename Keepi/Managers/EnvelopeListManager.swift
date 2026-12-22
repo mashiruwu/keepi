@@ -29,7 +29,7 @@ class EnvelopeListManager {
     func removeEnvelope(envelopeId: String, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot delete an envelope without an authenticated user."]))
+            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot delete an envelope without an authenticated user.")]))
             return
         }
 
@@ -55,7 +55,7 @@ class EnvelopeListManager {
     func fetchEnvelopes(completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot load envelopes without an authenticated user."]))
+            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot load envelopes without an authenticated user.")]))
             return
         }
 
@@ -80,7 +80,7 @@ class EnvelopeListManager {
     func addEnvelope(envelope: Envelope, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot add envelope without an authenticated user."])
+            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot add envelope without an authenticated user.")])
             print(error.localizedDescription)
             completion?(error)
             return
@@ -97,7 +97,7 @@ class EnvelopeListManager {
             }
 
             guard !snapshot.exists else {
-                errorPointer?.pointee = NSError(domain: "Keepi", code: 409, userInfo: [NSLocalizedDescriptionKey: "An envelope with this name already exists."])
+                errorPointer?.pointee = NSError(domain: "Keepi", code: 409, userInfo: [NSLocalizedDescriptionKey: String(localized: "An envelope with this name already exists.")])
                 return nil
             }
 
@@ -129,7 +129,7 @@ class EnvelopeListManager {
     func updateEnvelope(envelope: Envelope, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot update an envelope without an authenticated user."]))
+            completion?(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot update an envelope without an authenticated user.")]))
             return
         }
 

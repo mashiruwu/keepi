@@ -49,7 +49,6 @@ struct MainTabView: View {
         .tint(KColor.primary)
         .onAppear {
             signInAnonymouslyIfNeeded()
-            updateWidgetSnapshot()
             if MockData.scene == "entry" { openNewEntry() }
         }
         .onChange(of: widgetSnapshotRefreshKey) { _ in updateWidgetSnapshot() }
@@ -109,7 +108,9 @@ struct MainTabView: View {
     }
 
     private func updateWidgetSnapshot() {
-        let dates = interactor.listTransactions.map(\.date)
+        // Never overwrite the widget with an empty journal while loading or after a failed load.
+        guard !interactor.isLoading, !interactor.loadFailed else { return }
+        let dates = HabitEngine.activityDates(interactor.listTransactions)
         DailyWidgetDataStore.save(
             trades: interactor.listTransactions,
             streak: HabitEngine.currentStreak(entryDates: dates, noSpendDays: habits.noSpendDays),

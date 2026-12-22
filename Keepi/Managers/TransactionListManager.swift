@@ -19,13 +19,13 @@ class TransactionListManager {
 
     func removeTransaction(indexItem: Int, completion: ((Error?) -> Void)? = nil) {
         guard lista.indices.contains(indexItem) else {
-            completion?(Self.error(code: 404, message: "Selected entry no longer exists."))
+            completion?(Self.error(code: 404, message: String(localized: "Selected entry no longer exists.")))
             return
         }
 
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot delete an entry without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot delete an entry without an authenticated user.")))
             return
         }
 
@@ -75,7 +75,7 @@ class TransactionListManager {
     func fetchTransactions(completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot load entries without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot load entries without an authenticated user.")))
             return
         }
 
@@ -101,7 +101,7 @@ class TransactionListManager {
     func addTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot add entry without an authenticated user."])
+            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot add entry without an authenticated user.")])
             print(error.localizedDescription)
             completion?(error)
             return
@@ -116,7 +116,7 @@ class TransactionListManager {
                 return
             }
             if let snapshot, snapshot.exists {
-                completion?(Self.error(code: 409, message: "This entry was already saved."))
+                completion?(Self.error(code: 409, message: String(localized: "This entry was already saved.")))
                 return
             }
             
@@ -139,12 +139,13 @@ class TransactionListManager {
     func updateTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot update an entry without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot update an entry without an authenticated user.")))
             return
         }
         
         let transactionRef = db.collection("Users").document(userID).collection("Trades").document(transaction.id)
-        let transactionData = Self.makeTransactionData(from: transaction)
+        var transactionData = Self.makeTransactionData(from: transaction)
+        transactionData["isPlanned"] = FieldValue.delete() // legacy field; spendingIntent replaces it
 
         transactionRef.updateData(transactionData) { error in
             if let error {

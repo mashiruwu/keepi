@@ -91,7 +91,7 @@ class HomeInteractor: ObservableObject {
 
     func removeTransaction(indexItem: Int, completion: ((Error?) -> Void)? = nil) {
         guard listTransactions.indices.contains(indexItem) else {
-            errorMessage = "Selected entry no longer exists."
+            errorMessage = String(localized: "Selected entry no longer exists.")
             completion?(NSError(domain: "Keepi", code: 404, userInfo: [NSLocalizedDescriptionKey: errorMessage!]))
             return
         }
@@ -138,7 +138,7 @@ class HomeInteractor: ObservableObject {
 
     func removeEnvelope(indexItem: Int, completion: ((Error?) -> Void)? = nil) {
         guard listEnvelopes.indices.contains(indexItem) else {
-            errorMessage = "Selected envelope no longer exists."
+            errorMessage = String(localized: "Selected envelope no longer exists.")
             completion?(NSError(domain: "Keepi", code: 404, userInfo: [NSLocalizedDescriptionKey: errorMessage!]))
             return
         }
@@ -148,13 +148,13 @@ class HomeInteractor: ObservableObject {
 
     func removeEnvelope(envelopeId: String, completion: ((Error?) -> Void)? = nil) {
         guard listEnvelopes.contains(where: { $0.id == envelopeId }) else {
-            errorMessage = "Selected envelope no longer exists."
+            errorMessage = String(localized: "Selected envelope no longer exists.")
             completion?(NSError(domain: "Keepi", code: 404, userInfo: [NSLocalizedDescriptionKey: errorMessage!]))
             return
         }
 
         guard CRUDValidation.canDeleteEnvelope(envelopeId: envelopeId, trades: listTransactions) else {
-            errorMessage = "Move or delete entries before removing this envelope."
+            errorMessage = String(localized: "Move or delete entries before removing this envelope.")
             completion?(NSError(domain: "Keepi", code: 409, userInfo: [NSLocalizedDescriptionKey: errorMessage!]))
             return
         }
@@ -246,7 +246,7 @@ class HomeInteractor: ObservableObject {
 
     func deleteAccountData(completion: @escaping (Error?) -> Void) {
         guard let user = Auth.auth().currentUser else {
-            completion(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "No signed-in account was found."]))
+            completion(NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "No signed-in account was found.")]))
             return
         }
 

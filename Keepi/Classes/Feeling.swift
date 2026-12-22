@@ -89,6 +89,33 @@ enum EnvelopeIcon {
         "film.fill", "dumbbell.fill", "creditcard.fill", "star.fill"
     ]
 
+    /// What VoiceOver reads for an icon choice.
+    static func spokenName(_ symbol: String) -> String {
+        switch symbol {
+        case "cart.fill": return String(localized: "Shopping")
+        case "fork.knife": return String(localized: "Food")
+        case "cup.and.saucer.fill": return String(localized: "Coffee")
+        case "house.fill": return String(localized: "Home")
+        case "car.fill": return String(localized: "Car")
+        case "bus.fill": return String(localized: "Bus")
+        case "bolt.fill": return String(localized: "Utilities")
+        case "heart.fill": return String(localized: "Wellbeing")
+        case "cross.case.fill": return String(localized: "Health")
+        case "tshirt.fill": return String(localized: "Clothes")
+        case "gift.fill": return String(localized: "Gifts")
+        case "airplane": return String(localized: "Travel")
+        case "gamecontroller.fill": return String(localized: "Games")
+        case "book.fill": return String(localized: "Books")
+        case "pawprint.fill": return String(localized: "Pets")
+        case "sparkles": return String(localized: "Treats")
+        case "film.fill": return String(localized: "Movies")
+        case "dumbbell.fill": return String(localized: "Fitness")
+        case "creditcard.fill": return String(localized: "Bills")
+        case "star.fill": return String(localized: "Favorites")
+        default: return String(localized: "Icon")
+        }
+    }
+
     static func symbol(for icon: String) -> String {
         if let mapped = legacy[icon] { return mapped }
         if !icon.isEmpty, UIImage(systemName: icon) != nil { return icon }

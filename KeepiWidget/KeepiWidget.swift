@@ -38,7 +38,13 @@ struct KeepiDailyProvider: TimelineProvider {
         let isToday = updatedAt.map(Calendar.current.isDateInToday) ?? false
         let isYesterday = updatedAt.map(Calendar.current.isDateInYesterday) ?? false
         var week = (defaults.array(forKey: "dailyWidget.week") as? [Bool]) ?? []
-        if isYesterday, !week.isEmpty { week = Array(week.dropFirst()) + [false] }
+        // Slide the 7-day trail by the days since the app last wrote it.
+        if let updatedAt, week.count == 7 {
+            let calendar = Calendar.current
+            let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: updatedAt), to: calendar.startOfDay(for: Date())).day ?? 0
+            if days >= 7 { week = Array(repeating: false, count: 7) }
+            else if days > 0 { week = Array(week.dropFirst(days)) + Array(repeating: false, count: days) }
+        }
         let storedStreak = defaults.integer(forKey: "dailyWidget.streak")
         return KeepiDailyEntry(
             date: Date(),
