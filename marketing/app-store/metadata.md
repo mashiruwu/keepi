@@ -3,7 +3,7 @@
 Copy for the redesigned app on `feat/deep-redesign`. Images: `screenshots/<lang>/1-5` (iPhone 6.9", 1320 x 2868), made with `capture.sh` + `compose.sh`.
 
 Before publishing:
-- Create the Keepi Plus products in App Store Connect with the ids from `KeepiStoreConfig.storekit`: `premiumMonthly` (US$3.99/month), `keepiPlusYearly` (US$24.99/year), `keepiPlusLifetime` (US$49.99, non-consumable). The prices are the StoreKit test file's; confirm them.
+- Keepi Plus products exist in App Store Connect (22/12/2026), group "premium" (display name Keepi Plus): `premiumMonthly` US$5.99/month (R$39.90 in Brazil), `keepiPlusYearly` US$24.99/year, `keepiPlusLifetime` US$49.99 non-consumable. All are available in 175 countries and named in en-US, pt-BR, es-MX and es-ES. Each still needs a review screenshot (the paywall) and must be submitted together with the new app version.
 - Privacy policy: https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md (public). Terms: Apple's standard EULA.
 - App Privacy labels: an anonymous user id, and financial info (entries the user types), linked to the user for app functionality only, no tracking.
 
