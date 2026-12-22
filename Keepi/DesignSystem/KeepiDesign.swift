@@ -47,6 +47,10 @@ enum KTint {
     static let butter = dyn(0xFFE67A, 0x203C60, 0xF5D34D, 0x294C78)
     static let softButter = dyn(0xFFF0B3, 0x203C60, 0xF5D34D, 0x294C78)
 
+    /// The frog's pond.
+    static let water = dyn(0xD3EFF0, 0x16373D, 0xB4E0E2, 0x21505A)
+    static let ripple = dyn(0xFFFFFF, 0x2C5A62, 0xFFFFFF, 0x3E7680)
+
     // Mascot palette (the frog). Stays green in dark mode, slightly deeper.
     static let frog = dyn(0x8FCE61, 0x7DBE52, 0x7CC24A, 0x8FD866)
     static let frogShade = dyn(0x3A9A4E, 0x33884A, 0x2F8A42, 0x45A85A)
@@ -132,7 +136,8 @@ enum KHaptics {
 struct KElevation: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.shadow(
+        // Grouped, so only the card casts a shadow and texts stay crisp.
+        content.compositingGroup().shadow(
             color: .black.opacity(scheme == .dark ? 0.4 : 0.06),
             radius: scheme == .dark ? 2 : 10,
             y: scheme == .dark ? 1 : 4

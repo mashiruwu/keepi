@@ -106,8 +106,8 @@ struct TodayView: View {
                 .accessibilityLabel(String(localized: "Streak: \(streak) days"))
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                WeekTrail(days: week)
+            VStack(alignment: .leading, spacing: KSpace.xs) {
+                PondTrail(days: week)
                 Text(streakMessage).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -147,21 +147,24 @@ struct TodayView: View {
     // MARK: Cards
 
     private var pendingCard: some View {
-        HStack(spacing: KSpace.s) {
-            ZStack {
-                Circle().fill(KTint.lavender)
-                FeelingFace(kind: .okay, muted: true).padding(10)
+        Button { selectedTab = .reflect } label: {
+            HStack(spacing: KSpace.s) {
+                FrogMascot(mood: .thinking, animated: false)
+                    .padding(4)
+                    .frame(width: 56, height: 56)
+                    .background(KTint.lavender, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pendingCount == 1 ? String(localized: "1 purchase to reflect on") : String(localized: "\(pendingCount) purchases to reflect on"))
+                        .font(KFont.headline).foregroundStyle(KColor.label)
+                    Text("How did they feel? Takes a few seconds each.").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary).accessibilityHidden(true)
             }
-            .frame(width: 48, height: 48)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(pendingCount == 1 ? String(localized: "1 purchase to reflect on") : String(localized: "\(pendingCount) purchases to reflect on"))
-                    .font(KFont.headline).foregroundStyle(KColor.label)
-                Text("How did they feel? Takes a few seconds each.").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
-            }
-            Spacer(minLength: 0)
-            Button("Reflect") { selectedTab = .reflect }.buttonStyle(.kPill)
+            .kCard()
         }
-        .kCard()
+        .buttonStyle(.plain)
     }
 
     private var weeklyCard: some View {
@@ -310,8 +313,16 @@ struct LookBackCard: View {
             HStack(spacing: KSpace.xs) {
                 Image(systemName: "clock.arrow.circlepath").foregroundStyle(KColor.primary)
                 Text("Look back").font(KFont.caption).textCase(.uppercase).foregroundStyle(KColor.primary)
+                Spacer()
+                Button { HabitStore.shared.skipLookBack(id: entry.id) } label: {
+                    Text("Skip").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
+                        .frame(minWidth: KSpace.minTap, minHeight: KSpace.minTap, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Skip this look back")
             }
-            .accessibilityHidden(true)
+            .padding(.vertical, -KSpace.xs)
             HStack(spacing: KSpace.s) {
                 if entry.reflectionCompleted {
                     FeelingFace(kind: entry.feelingKind).frame(width: 40, height: 40)
@@ -322,22 +333,20 @@ struct LookBackCard: View {
                         .font(KFont.footnote).foregroundStyle(KColor.labelSecondary).lineLimit(2)
                 }
             }
-            HStack(spacing: KSpace.xs) {
-                Button { answer(true) } label: { Label("Worth it", systemImage: "hand.thumbsup.fill").frame(maxWidth: .infinity) }
-                    .buttonStyle(.kPillSoft)
-                Button { answer(false) } label: { Label("Would skip", systemImage: "hand.thumbsdown.fill").frame(maxWidth: .infinity) }
-                    .buttonStyle(.kPillSoft)
-                Button { HabitStore.shared.skipLookBack(id: entry.id) } label: {
-                    Text("Skip").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary).frame(minWidth: KSpace.minTap, minHeight: KSpace.minTap)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Skip this look back")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: KSpace.xs) { answers }
+                VStack(spacing: KSpace.xs) { answers }
             }
-            Text("Your later answer shows what you'd really buy again.")
-                .font(KFont.footnote).foregroundStyle(KColor.labelTertiary)
         }
         .kCard()
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var answers: some View {
+        Button { answer(true) } label: { Label("Worth it", systemImage: "hand.thumbsup.fill").lineLimit(1).frame(maxWidth: .infinity) }
+            .buttonStyle(.kPillSoft)
+        Button { answer(false) } label: { Label("Would skip", systemImage: "hand.thumbsdown.fill").lineLimit(1).frame(maxWidth: .infinity) }
+            .buttonStyle(.kPillSoft)
     }
 
     private func answer(_ value: Bool) {
