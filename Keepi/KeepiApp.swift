@@ -35,6 +35,8 @@ struct KeepiApp: App {
             ContentView()
                 .environmentObject(premiumManager)
                 .tint(KColor.primary)
+                // Short screens stay still; only content that doesn't fit scrolls.
+                .scrollBounceBehavior(.basedOnSize)
         }
     }
 }

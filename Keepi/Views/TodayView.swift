@@ -50,10 +50,12 @@ struct TodayView: View {
                     entriesSection
                 }
                 .padding(.horizontal, KSpace.screen)
+                .padding(.top, KSpace.xs)
                 .padding(.bottom, KSpace.section)
                 .kReadableWidth()
             }
             .refreshable { interactor.loadData() }
+            .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .bottom) { toastView }
