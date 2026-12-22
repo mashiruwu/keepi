@@ -52,6 +52,8 @@ struct MainTabView: View {
             if MockData.scene == "entry" { openNewEntry() }
         }
         .onChange(of: widgetSnapshotRefreshKey) { _ in updateWidgetSnapshot() }
+        // Entries arrive before loading ends, so write once more when it does.
+        .onChange(of: interactor.isLoading) { loading in if !loading { updateWidgetSnapshot() } }
         .onChange(of: habits.noSpendDays) { _ in updateWidgetSnapshot() }
         .onChange(of: scenePhase) { phase in
             if phase == .active, !interactor.isLoading { interactor.flushQuickLogQueue() }
