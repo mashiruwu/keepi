@@ -71,9 +71,11 @@ struct PremiumInsightsView: View {
                     }
                 }
                 .padding(.horizontal, KSpace.screen)
+                .padding(.top, KSpace.xs)
                 .padding(.bottom, KSpace.section)
                 .kReadableWidth()
             }
+            .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showWeekly) {

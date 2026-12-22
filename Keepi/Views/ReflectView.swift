@@ -73,10 +73,12 @@ struct ReflectView: View {
                     }
                 }
                 .padding(.horizontal, KSpace.screen)
+                .padding(.top, KSpace.xs)
                 .padding(.bottom, KSpace.section)
                 .kReadableWidth()
             }
             .scrollDismissesKeyboard(.interactively)
+            .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) { if current != nil { actionBar } }

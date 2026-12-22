@@ -188,11 +188,13 @@ private struct EntriesTabView: View {
                     content
                 }
                 .padding(.horizontal, KSpace.screen)
+                .padding(.top, KSpace.xs)
                 .padding(.bottom, KSpace.section)
                 .kReadableWidth()
             }
             .refreshable { interactor.loadData() }
             .scrollDismissesKeyboard(.immediately)
+            .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
         }

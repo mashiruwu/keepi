@@ -99,6 +99,13 @@ extension View {
     func kScreenBackground() -> some View {
         background(KColor.background.ignoresSafeArea())
     }
+
+    /// Screens without a navigation bar: content scrolls away behind the clock and battery instead of under them.
+    func statusBarBacking() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(KColor.background, ignoresSafeAreaEdges: .top)
+        }
+    }
 }
 
 struct KSectionHeader: View {
