@@ -34,6 +34,7 @@ struct ReflectView: View {
     @State private var intent: SpendingIntent?
     @State private var worthIt: Bool?
     @State private var note = ""
+    @FocusState private var isTyping: Bool
     @State private var smartMatchId: String?
     @State private var smartMatchReason: String?
     @State private var loadedItemID: String?
@@ -77,7 +78,13 @@ struct ReflectView: View {
                 .padding(.bottom, KSpace.section)
                 .kReadableWidth()
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dragDismissesKeyboard()
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isTyping = false }.font(KFont.bodyBold)
+                }
+            }
             .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
@@ -150,6 +157,7 @@ struct ReflectView: View {
             VStack(alignment: .leading, spacing: KSpace.s) {
                 Text("Why did you buy it?").font(KFont.headline).foregroundStyle(KColor.label)
                 TextField("A short note for future you (optional)", text: $note, axis: .vertical)
+                    .focused($isTyping)
                     .lineLimit(2...5)
                     .font(KFont.body)
                     .padding(KSpace.m)
@@ -188,6 +196,7 @@ struct ReflectView: View {
                         .font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.label)
                 }
                 TextField("Title", text: $draftTitle)
+                    .submitLabel(.done)
                     .font(KFont.title3)
                     .padding(.horizontal, KSpace.s).frame(minHeight: 46)
                     .background(KColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -227,7 +236,7 @@ struct ReflectView: View {
         }
         .padding(.horizontal, KSpace.screen)
         .padding(.vertical, KSpace.s)
-        .background(KColor.background)
+        .background { KColor.background.ignoresSafeArea(edges: .bottom) } // also behind the keyboard's Done button
         .kReadableWidth()
     }
 

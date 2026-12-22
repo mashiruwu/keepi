@@ -85,7 +85,7 @@ struct EntryEditorView: View {
                 .padding(KSpace.screen)
                 .kReadableWidth()
             }
-            .scrollDismissesKeyboard(.interactively)
+            .dragDismissesKeyboard()
             .kScreenBackground()
             .safeAreaInset(edge: .bottom) { saveBar }
             .navigationTitle(isEditing ? "Edit entry" : "New entry")
@@ -302,7 +302,7 @@ struct EntryEditorView: View {
             .padding(.vertical, KSpace.s)
             .kReadableWidth()
         }
-        .background(KColor.background)
+        .background { KColor.background.ignoresSafeArea(edges: .bottom) } // also behind the keyboard's Done button
     }
 
     private var saveTitle: LocalizedStringKey {
