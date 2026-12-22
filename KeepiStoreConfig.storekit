@@ -92,13 +92,13 @@
             {
               "billingPlanType": "BILLED_UPFRONT",
               "commitmentDisplayPrice": "3.99",
-              "displayPrice": "3.99",
+              "displayPrice": "5.99",
               "internalID": "6799189076_BILLED_UPFRONT",
               "isEnabled": true
             }
           ],
           "codeOffers": [],
-          "displayPrice": "3.99",
+          "displayPrice": "5.99",
           "familyShareable": false,
           "groupNumber": 2,
           "internalID": "6799189076",
