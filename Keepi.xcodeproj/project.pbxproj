@@ -55,6 +55,9 @@
 		8B4E8EE82A98D9F100D3A6F1 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B4E8EE72A98D9F100D3A6F1 /* ContentView.swift */; };
 		8B4E8EEA2A98D9F200D3A6F1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B4E8EE92A98D9F200D3A6F1 /* Assets.xcassets */; };
 		8B4E8EED2A98D9F200D3A6F1 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B4E8EEC2A98D9F200D3A6F1 /* Preview Assets.xcassets */; };
+		8B688B1830DADDC1003436FE /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8B688B1430DADDC1003436FE /* Localizable.strings */; };
+		8B688B1930DADDC1003436FE /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8B688B1330DADDC1003436FE /* InfoPlist.strings */; };
+		8B688B1A30DADDC1003436FE /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8B688B1230DADDC1003436FE /* AppShortcuts.strings */; };
 		8B68B0EA2AA6020600B32296 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 8B68B0E92AA6020600B32296 /* GoogleService-Info.plist */; };
 		8B83EEDF2FE5D23A00A9F84E /* CRUDValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B83EEDE2FE5D23A00A9F84E /* CRUDValidation.swift */; };
 		8B83EEE32FE5D67500A9F84E /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B83EEE22FE5D67500A9F84E /* MainTabView.swift */; };
@@ -160,6 +163,9 @@
 		8B4E8EE92A98D9F200D3A6F1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		8B4E8EEC2A98D9F200D3A6F1 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		8B56110A302655A70011A884 /* KeepiStoreConfig.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = KeepiStoreConfig.storekit; sourceTree = "<group>"; };
+		8B688B1530DADDC1003436FE /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		8B688B1630DADDC1003436FE /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		8B688B1730DADDC1003436FE /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		8B68B0E92AA6020600B32296 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		8B83EEDE2FE5D23A00A9F84E /* CRUDValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRUDValidation.swift; sourceTree = "<group>"; };
 		8B83EEE12FE5D23B00A9F84E /* CRUDValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CRUDValidationTests.swift; sourceTree = "<group>"; };
@@ -174,6 +180,9 @@
 		8B83F1002FE7000000A9F84E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8B83F1022FE7000000A9F84E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		8B83F1112FE7000000A9F84E /* KeepiTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KeepiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8BFC1B9430DADDCA0051213D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		8BFC1B9530DADDCA0051213D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		8BFC1B9630DADDCA0051213D /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		8F5AA65AA17566F3BE3EB48D /* KeepiComponents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeepiComponents.swift; sourceTree = "<group>"; };
 		907FB3E12AA75C0B000754FA /* OnboardingTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingTabView.swift; sourceTree = "<group>"; };
 		A1C30C1A5832D439F452B88D /* KeepiArtwork.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KeepiArtwork.swift; sourceTree = "<group>"; };
@@ -185,7 +194,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		8B83EF092FE610BE00A9F84E /* Exceptions for "KeepiWidget" folder in "keepiWidgetExtension" target */ = {
+		8B83EF092FE610BE00A9F84E /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -195,18 +204,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		8B83EEF82FE610BC00A9F84E /* KeepiWidget */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				8B83EF092FE610BE00A9F84E /* Exceptions for "KeepiWidget" folder in "keepiWidgetExtension" target */,
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
-			path = KeepiWidget;
-			sourceTree = "<group>";
-		};
+		8B83EEF82FE610BC00A9F84E /* KeepiWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (8B83EF092FE610BE00A9F84E /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = KeepiWidget; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -346,6 +344,9 @@
 				8B83EEEA2FE60EE600A9F84E /* Shared */,
 				8B83EEED2FE60FA100A9F84E /* Keepi.entitlements */,
 				8B83F1022FE7000000A9F84E /* Info.plist */,
+				8B688B1230DADDC1003436FE /* AppShortcuts.strings */,
+				8B688B1330DADDC1003436FE /* InfoPlist.strings */,
+				8B688B1430DADDC1003436FE /* Localizable.strings */,
 				8B83F1002FE7000000A9F84E /* PrivacyInfo.xcprivacy */,
 				FECB14DEAC93D96D25C19697 /* DesignSystem */,
 			);
@@ -426,7 +427,6 @@
 				8F5AA65AA17566F3BE3EB48D /* KeepiComponents.swift */,
 				A1C30C1A5832D439F452B88D /* KeepiArtwork.swift */,
 			);
-			name = DesignSystem;
 			path = DesignSystem;
 			sourceTree = "<group>";
 		};
@@ -523,6 +523,8 @@
 			knownRegions = (
 				en,
 				Base,
+				"pt-BR",
+				es,
 			);
 			mainGroup = 8B4E8ED92A98D9F100D3A6F1;
 			packageReferences = (
@@ -548,6 +550,9 @@
 				8B4E8EEA2A98D9F200D3A6F1 /* Assets.xcassets in Resources */,
 				8B68B0EA2AA6020600B32296 /* GoogleService-Info.plist in Resources */,
 				8B83F1012FE7000000A9F84E /* PrivacyInfo.xcprivacy in Resources */,
+				8B688B1830DADDC1003436FE /* Localizable.strings in Resources */,
+				8B688B1930DADDC1003436FE /* InfoPlist.strings in Resources */,
+				8B688B1A30DADDC1003436FE /* AppShortcuts.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -663,6 +668,36 @@
 			targetProxy = 8B83F1122FE7000000A9F84E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		8B688B1230DADDC1003436FE /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				8B688B1530DADDC1003436FE /* pt-BR */,
+				8BFC1B9430DADDCA0051213D /* es */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
+		8B688B1330DADDC1003436FE /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				8B688B1630DADDC1003436FE /* pt-BR */,
+				8BFC1B9530DADDCA0051213D /* es */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		8B688B1430DADDC1003436FE /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				8B688B1730DADDC1003436FE /* pt-BR */,
+				8BFC1B9630DADDCA0051213D /* es */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		8B4E8EEE2A98D9F200D3A6F1 /* Debug */ = {

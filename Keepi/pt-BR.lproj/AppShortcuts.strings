@@ -1,0 +1,15 @@
+/* No comment provided by engineer. */
+"Add an expense to ${applicationName}" = "Adicionar um gasto no ${applicationName}";
+
+/* No comment provided by engineer. */
+"Log a purchase in ${applicationName}" = "Registrar uma compra no ${applicationName}";
+
+/* No comment provided by engineer. */
+"Log spending in ${applicationName}" = "Registrar gasto no ${applicationName}";
+
+/* No comment provided by engineer. */
+"New entry in ${applicationName}" = "Nova entrada no ${applicationName}";
+
+/* No comment provided by engineer. */
+"Open ${applicationName} journal" = "Abrir o diário do ${applicationName}";
+
