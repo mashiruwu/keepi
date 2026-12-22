@@ -78,7 +78,7 @@ struct CSVImportFlow: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color("lightGrayKeepi").ignoresSafeArea()
+                KColor.background.ignoresSafeArea()
 
                 VStack(spacing: 0) {
                     HStack {
@@ -86,14 +86,14 @@ struct CSVImportFlow: View {
                         Text("Import statement")
                             .font(.title2)
                             .fontWeight(.bold)
-                            .foregroundColor(Color("blackKeepi"))
+                            .foregroundColor(KColor.label)
                         Spacer()
                     }
                     .overlay(
                         HStack {
                             Button("Cancel") { dismiss() }
                                 .font(.headline)
-                                .foregroundColor(Color("darkGreenKeepi"))
+                                .foregroundColor(KColor.primary)
                             Spacer()
                         }
                     )
@@ -113,7 +113,7 @@ struct CSVImportFlow: View {
                                 self.step = .parsing
                             }
                             .font(.headline)
-                            .foregroundColor(Color("darkGreenKeepi"))
+                            .foregroundColor(KColor.primary)
                             Spacer()
                         }
                         .padding()
@@ -304,7 +304,7 @@ struct CSVColumnMappingView: View {
                         Text("Map your columns")
                             .font(.headline)
                             .fontWeight(.bold)
-                            .foregroundColor(Color("blackKeepi"))
+                            .foregroundColor(KColor.label)
 
                         VStack(spacing: 12) {
                             mappingPicker(title: "Transaction title", selection: $selectedTitle)
@@ -315,7 +315,7 @@ struct CSVColumnMappingView: View {
                         }
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(KColor.surface)
                     .cornerRadius(16)
                     .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
 
@@ -323,7 +323,7 @@ struct CSVColumnMappingView: View {
                         Text("How does this file represent expenses?")
                             .font(.headline)
                             .fontWeight(.bold)
-                            .foregroundColor(Color("blackKeepi"))
+                            .foregroundColor(KColor.label)
 
                         Picker("Expense Direction", selection: $negativeIsExpense) {
                             Text("Negative values are expenses").tag(true)
@@ -332,11 +332,11 @@ struct CSVColumnMappingView: View {
                         .pickerStyle(.menu)
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(UIColor.systemGray6))
+                        .background(KColor.surfaceSecondary)
                         .cornerRadius(8)
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(KColor.surface)
                     .cornerRadius(16)
                     .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
 
@@ -345,7 +345,7 @@ struct CSVColumnMappingView: View {
                             Text("Is \(sample) ...")
                                 .font(.headline)
                                 .fontWeight(.bold)
-                                .foregroundColor(Color("blackKeepi"))
+                                .foregroundColor(KColor.label)
 
                             Picker("Resolve Ambiguity", selection: $resolvedDateFormat) {
                                 ForEach(options, id: \.self) { format in
@@ -355,11 +355,11 @@ struct CSVColumnMappingView: View {
                             .pickerStyle(.menu)
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(UIColor.systemGray6))
+                            .background(KColor.surfaceSecondary)
                             .cornerRadius(8)
                         }
                         .padding()
-                        .background(Color.white)
+                        .background(KColor.surface)
                         .cornerRadius(16)
                         .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
                     }
@@ -369,16 +369,16 @@ struct CSVColumnMappingView: View {
                             Text("Preview")
                                 .font(.headline)
                                 .fontWeight(.bold)
-                                .foregroundColor(Color("blackKeepi"))
+                                .foregroundColor(KColor.label)
 
                             VStack(alignment: .leading, spacing: 8) {
                                 Text("\(totalFound) rows found")
                                     .font(.headline)
-                                    .foregroundColor(Color("blackKeepi"))
+                                    .foregroundColor(KColor.label)
 
                                 HStack {
                                     Text("\(newDrafts.count) new")
-                                        .foregroundColor(Color("darkGreenKeepi"))
+                                        .foregroundColor(KColor.primary)
                                         .fontWeight(.bold)
                                     Spacer()
                                     Text("\(duplicatesCount) possible duplicates")
@@ -400,43 +400,43 @@ struct CSVColumnMappingView: View {
                                             Text(t.originalTitle)
                                                 .font(.subheadline)
                                                 .fontWeight(.bold)
-                                                .foregroundColor(Color("blackKeepi"))
+                                                .foregroundColor(KColor.label)
                                             Text(t.date, style: .date)
                                                 .font(.caption)
-                                                .foregroundColor(Color(.systemGray))
+                                                .foregroundColor(KColor.labelSecondary)
                                         }
                                         Spacer()
                                         Text(KeepiFormat.currency(t.amount < 0 ? -t.amount : t.amount))
                                             .fontWeight(.bold)
-                                            .foregroundColor(Color("darkGreenKeepi"))
+                                            .foregroundColor(KColor.primary)
                                     }
                                 }
                                 if newDrafts.count > 5 {
                                     Text("... and \(newDrafts.count - 5) more")
-                                        .foregroundColor(Color(.systemGray))
+                                        .foregroundColor(KColor.labelSecondary)
                                         .font(.caption)
                                         .padding(.top, 4)
                                 }
                             }
                         }
                         .padding()
-                        .background(Color.white)
+                        .background(KColor.surface)
                         .cornerRadius(16)
                         .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
                     } else if !selectedDate.isEmpty, !selectedTitle.isEmpty, !selectedAmount.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("No importable rows")
                                 .font(.headline)
-                                .foregroundColor(Color("blackKeepi"))
+                                .foregroundColor(KColor.label)
                             Text(resolvedDateFormat.isEmpty
                                  ? "Keepi couldn't recognize the dates in the selected column."
                                  : "Check the selected columns and expense direction.")
                                 .font(.subheadline)
-                                .foregroundColor(.gray)
+                                .foregroundColor(KColor.labelSecondary)
                         }
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white)
+                        .background(KColor.surface)
                         .cornerRadius(16)
                     }
                 }
@@ -448,9 +448,9 @@ struct CSVColumnMappingView: View {
             }
             .disabled(newDrafts.isEmpty)
             .font(.headline)
-            .foregroundColor(.white)
+            .foregroundColor(KColor.onPrimary)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background(newDrafts.isEmpty ? Color.gray : Color("darkGreenKeepi"))
+            .background(newDrafts.isEmpty ? KColor.fillStrong : KColor.primary)
             .cornerRadius(16)
             .padding(16)
             .padding(.bottom, 8)
@@ -471,7 +471,7 @@ struct CSVColumnMappingView: View {
     @ViewBuilder
     private func mappingPicker(title: String, selection: Binding<String>, optional: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundColor(.gray)
+            Text(title).font(.caption).foregroundColor(KColor.labelSecondary)
             Picker(title, selection: selection) {
                 if optional {
                     Text("None").tag("")
@@ -491,7 +491,7 @@ struct CSVColumnMappingView: View {
             .labelsHidden()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
-            .background(Color(UIColor.systemGray6))
+            .background(KColor.surfaceSecondary)
             .cornerRadius(8)
         }
         .padding(.vertical, 4)

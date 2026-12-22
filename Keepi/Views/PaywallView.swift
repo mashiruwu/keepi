@@ -2,267 +2,264 @@ import SwiftUI
 import StoreKit
 
 struct PaywallView: View {
-    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @EnvironmentObject private var store: StoreKitPremiumManager
     @Environment(\.dismiss) private var dismiss
 
+    @State private var selectedID: String?
     @State private var isPurchasing = false
     @State private var isRestoring = false
-    @State private var errorMessage: String?
+    @State private var errorMessage: LocalizedStringKey?
 
     private let privacyURL = URL(string: "https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md")!
     private let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
+    private var selected: Product? {
+        store.products.first { $0.id == selectedID } ?? store.products.first
+    }
+
     var body: some View {
-        ZStack {
-            Color("mainGreen").ignoresSafeArea()
-            decorations
-
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 22) {
-                    closeButton
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: KSpace.l) {
                     hero
-                    benefitsCard
-                    purchaseSection
-                    legalSection
+                    benefits
+                    plans
+                    if let errorMessage {
+                        Text(errorMessage).font(KFont.footnote.weight(.semibold)).foregroundStyle(KColor.error).multilineTextAlignment(.center)
+                    }
                 }
-                .padding(.horizontal, 18)
-                .padding(.bottom, 28)
+                .padding(.horizontal, KSpace.screen)
+                .padding(.bottom, KSpace.l)
+                .kReadableWidth()
+            }
+            .kScreenBackground()
+            .safeAreaInset(edge: .bottom) { purchaseBar }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Not now") { dismiss() }
+                        .font(KFont.bodyBold)
+                        .foregroundStyle(KColor.labelSecondary)
+                }
             }
         }
-        .preferredColorScheme(.light)
-        .onChange(of: premiumManager.hasPremium) { hasPremium in
-            if hasPremium { dismiss() }
+        .tint(KColor.primary)
+        .onChange(of: store.hasPremium) { if $0 { dismiss() } }
+        .task {
+            if store.products.isEmpty { await store.fetchProducts() }
+            if selectedID == nil { selectedID = store.products.first?.id }
+        }
+        .onChange(of: store.products.map(\.id)) { ids in
+            if selectedID == nil || !ids.contains(selectedID ?? "") { selectedID = ids.first }
         }
     }
 
-    private var decorations: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Circle()
-                    .fill(Color("secondGreen").opacity(0.48))
-                    .frame(width: 240, height: 240)
-                    .position(x: proxy.size.width + 28, y: 75)
-
-                Circle()
-                    .stroke(Color("yellow").opacity(0.55), lineWidth: 5)
-                    .frame(width: 125, height: 125)
-                    .position(x: 8, y: proxy.size.height * 0.56)
-
-                Circle()
-                    .fill(Color("red").opacity(0.48))
-                    .frame(width: 54, height: 54)
-                    .position(x: proxy.size.width - 38, y: proxy.size.height * 0.72)
-            }
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-
-    private var closeButton: some View {
-        HStack {
-            Spacer()
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.caption.bold())
-                    .foregroundColor(.white)
-                    .frame(width: 40, height: 40)
-                    .background(.white.opacity(0.15), in: Circle())
-                    .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
-            }
-            .accessibilityLabel("Continue without Premium")
-        }
-        .padding(.top, 8)
-    }
+    // MARK: Sections
 
     private var hero: some View {
-        VStack(spacing: 12) {
-            ZStack(alignment: .bottomTrailing) {
-                Circle()
-                    .fill(Color("secondGreen"))
-                    .frame(width: 116, height: 116)
-
-                Image("keepiMascote")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 112, height: 112)
-
-                Image(systemName: "sparkles")
-                    .font(.headline)
-                    .foregroundColor(Color("mainGreen"))
-                    .frame(width: 36, height: 36)
-                    .background(.white, in: Circle())
-                    .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+        VStack(spacing: KSpace.s) {
+            ZStack {
+                Circle().fill(KTint.mint).frame(width: 150, height: 150)
+                FrogMascot(mood: .celebrating).frame(width: 150, height: 150)
             }
-
-            Text("KEEPI PREMIUM")
-                .font(.caption.bold())
-                .tracking(1.8)
-                .foregroundColor(Color("secondGreen"))
-
-            Text("See the story behind\nyour spending")
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.82)
-
-            Text("Import your history, notice meaningful patterns, and make every reflection easier.")
-                .font(.body.weight(.medium))
-                .foregroundColor(.white.opacity(0.76))
-                .multilineTextAlignment(.center)
+            Text("KEEPI PLUS").font(KFont.caption).tracking(1.6).foregroundStyle(KColor.primary)
+            Text("Understand why you spend").font(KFont.title).foregroundStyle(KColor.label).multilineTextAlignment(.center)
+            Text("Logging, envelopes, reflections and streaks stay free. Plus turns your journal into patterns you can act on.")
+                .font(KFont.callout).foregroundStyle(KColor.labelSecondary).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 14)
         }
+        .padding(.top, KSpace.xs)
     }
 
-    private var benefitsCard: some View {
-        VStack(spacing: 0) {
-            benefitRow(icon: "arrow.down.doc.fill", title: "Import statements", subtitle: "Bring in a CSV and review entries at your pace.")
-            benefitDivider
-            benefitRow(icon: "wand.and.stars", title: "Learn your categories", subtitle: "Keepi remembers how you organize recurring purchases.")
-            benefitDivider
-            benefitRow(icon: "chart.bar.xaxis", title: "Reveal your patterns", subtitle: "Connect spending with intention, feelings, and regret.")
-            benefitDivider
-            benefitRow(icon: "calendar.badge.clock", title: "Reflect on your week", subtitle: "Receive a thoughtful summary when each week closes.")
+    private var benefits: some View {
+        VStack(alignment: .leading, spacing: KSpace.m) {
+            benefit("chart.bar.xaxis", "Every insight", "Feelings, impulses and envelopes — see which purchases you regret and why.")
+            benefit("calendar.badge.clock", "Weekly review", "A calm summary of your week with what stood out.")
+            benefit("arrow.down.doc.fill", "Import statements", "Bring in a CSV from your bank and reflect at your pace.")
+            benefit("wand.and.stars", "Smart envelopes", "Keepi learns where recurring purchases belong.")
         }
-        .padding(.horizontal, 18)
-        .background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 22, y: 10)
+        .kCard(padding: KSpace.l)
     }
 
-    private func benefitRow(icon: String, title: String, subtitle: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    private func benefit(_ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: KSpace.s) {
             Image(systemName: icon)
-                .font(.headline)
-                .foregroundColor(Color("mainGreen"))
-                .frame(width: 42, height: 42)
-                .background(Color("secondGreen").opacity(0.45), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(Color("blackKeepi"))
-                Text(subtitle)
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(KColor.primary)
+                .frame(width: 40, height: 40)
+                .background(KColor.primarySoft, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(KFont.headline).foregroundStyle(KColor.label)
+                Text(text).font(KFont.footnote).foregroundStyle(KColor.labelSecondary).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
         }
-        .padding(.vertical, 15)
+        .accessibilityElement(children: .combine)
     }
 
-    private var benefitDivider: some View {
-        Divider().padding(.leading, 56)
-    }
-
-    private var purchaseSection: some View {
-        VStack(spacing: 13) {
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
-            }
-
-            if let product = premiumManager.subscriptions.first {
-                Button { purchase(product) } label: {
-                    HStack(spacing: 10) {
-                        if isPurchasing {
-                            ProgressView().tint(Color("mainGreen"))
-                        } else {
-                            Text("Start Premium")
-                            Spacer()
-                            Text("\(product.displayPrice) / month")
-                                .foregroundColor(Color("mainGreen").opacity(0.68))
-                        }
-                    }
-                    .font(.headline)
-                    .foregroundColor(Color("mainGreen"))
-                    .padding(.horizontal, 18)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                }
-                .disabled(isPurchasing || isRestoring)
-            } else if let loadError = premiumManager.productLoadError {
-                VStack(spacing: 10) {
-                    Text(loadError)
-                        .font(.footnote)
-                        .foregroundColor(.white)
-                        .multilineTextAlignment(.center)
-
-                    Button("Try again") {
-                        Task { await premiumManager.fetchProducts() }
-                    }
-                    .font(.headline)
-                    .foregroundColor(Color("mainGreen"))
-                    .padding(.horizontal, 24)
-                    .frame(minHeight: 46)
-                    .background(.white, in: Capsule())
+    @ViewBuilder private var plans: some View {
+        if store.products.isEmpty {
+            if let error = store.productLoadError {
+                KStateView(kind: .error, title: LocalizedStringKey(error), message: "Check your connection and try again.", actionTitle: "Try again") {
+                    Task { await store.fetchProducts() }
                 }
             } else {
-                ProgressView("Loading subscription…")
-                    .tint(.white)
-                    .foregroundColor(.white)
-                    .task { await premiumManager.fetchProducts() }
+                KStateView(kind: .loading, title: "Loading plans…")
             }
-
-            Button(isRestoring ? "Restoring…" : "Restore purchases") {
-                restorePurchases()
+        } else {
+            VStack(spacing: KSpace.xs) {
+                ForEach(store.products, id: \.id) { product in
+                    planRow(product)
+                }
             }
-            .disabled(isPurchasing || isRestoring)
-            .font(.subheadline.bold())
-            .foregroundColor(.white)
-            .frame(minHeight: 40)
         }
     }
 
-    private var legalSection: some View {
-        VStack(spacing: 12) {
-            Text("Renews automatically unless cancelled at least 24 hours before the current period ends. Manage or cancel in your App Store account settings.")
-                .font(.caption2)
-                .foregroundColor(.white.opacity(0.62))
-                .multilineTextAlignment(.center)
+    private func planRow(_ product: Product) -> some View {
+        let isSelected = product.id == selected?.id
+        return Button {
+            KHaptics.tap()
+            selectedID = product.id
+        } label: {
+            HStack(spacing: KSpace.s) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(isSelected ? KColor.primary : KColor.fillStrong)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: KSpace.xs) {
+                        Text(planTitle(product)).font(KFont.headline).foregroundStyle(KColor.label)
+                        if let badge = badge(product) {
+                            Text(badge).font(KFont.caption).foregroundStyle(KColor.onPrimary)
+                                .padding(.horizontal, 8).padding(.vertical, 3)
+                                .background(KColor.primary, in: Capsule())
+                        }
+                    }
+                    Text(planDetail(product)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: KSpace.xs)
+                Text(product.displayPrice).font(KFont.headline.monospacedDigit()).foregroundStyle(KColor.label)
+            }
+            .padding(KSpace.m)
+            .background(KColor.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(isSelected ? KColor.primary : KColor.separator, lineWidth: isSelected ? KBorder.selected : KBorder.regular))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
 
-            HStack(spacing: 18) {
-                Link("Privacy", destination: privacyURL)
+    private var purchaseBar: some View {
+        VStack(spacing: KSpace.xs) {
+            if let product = selected {
+                Button { purchase(product) } label: {
+                    HStack { if isPurchasing { ProgressView().tint(KColor.onPrimary) }; Text(ctaTitle(product)) }
+                }
+                .buttonStyle(.kPrimary)
+                .disabled(isPurchasing || isRestoring)
+                Text(disclosure(product))
+                    .font(KFont.footnote).foregroundStyle(KColor.labelSecondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: KSpace.m) {
+                Button(isRestoring ? "Restoring…" : "Restore purchases") { restore() }
+                    .disabled(isPurchasing || isRestoring)
                 Link("Terms", destination: termsURL)
+                Link("Privacy", destination: privacyURL)
             }
-            .font(.caption.bold())
-            .foregroundColor(.white)
+            .font(KFont.footnote.weight(.semibold))
+            .foregroundStyle(KColor.primary)
+            .frame(minHeight: KSpace.minTap)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, KSpace.screen)
+        .padding(.top, KSpace.s)
+        .background(KColor.background)
+        .kReadableWidth()
     }
+
+    // MARK: Copy
+
+    private func isLifetime(_ p: Product) -> Bool { p.type == .nonConsumable }
+    private func freeTrial(_ p: Product) -> Product.SubscriptionOffer? {
+        guard store.introEligibleIDs.contains(p.id), let offer = p.subscription?.introductoryOffer, offer.paymentMode == .freeTrial else { return nil }
+        return offer
+    }
+
+    private func planTitle(_ p: Product) -> LocalizedStringKey {
+        if isLifetime(p) { return "Lifetime" }
+        switch p.subscription?.subscriptionPeriod.unit {
+        case .year: return "Yearly"
+        case .month: return "Monthly"
+        case .week: return "Weekly"
+        default: return LocalizedStringKey(p.displayName)
+        }
+    }
+
+    private func planDetail(_ p: Product) -> String {
+        if isLifetime(p) { return String(localized: "Pay once, keep Plus forever") }
+        var parts: [String] = []
+        if let trial = freeTrial(p) {
+            parts.append(String(localized: "\(PlanCopy.periodText(value: trial.period.value, unit: trial.period.unit)) free"))
+        }
+        if p.subscription?.subscriptionPeriod.unit == .year {
+            let monthly = PlanCopy.monthlyEquivalent(ofYearly: p.price)
+            parts.append(String(localized: "\(monthly.formatted(p.priceFormatStyle))/month, billed yearly"))
+        } else {
+            parts.append(String(localized: "Billed monthly, cancel anytime"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func badge(_ p: Product) -> LocalizedStringKey? {
+        guard p.subscription?.subscriptionPeriod.unit == .year else { return nil }
+        if let monthly = store.products.first(where: { $0.subscription?.subscriptionPeriod.unit == .month }),
+           let pct = PlanCopy.savingsPercent(yearly: p.price, monthly: monthly.price) {
+            return LocalizedStringKey(String(localized: "Save \(pct)%"))
+        }
+        return "Best value"
+    }
+
+    private func ctaTitle(_ p: Product) -> LocalizedStringKey {
+        if isPurchasing { return "Processing…" }
+        if let trial = freeTrial(p) {
+            return LocalizedStringKey(String(localized: "Start \(PlanCopy.periodText(value: trial.period.value, unit: trial.period.unit)) free trial"))
+        }
+        if isLifetime(p) { return LocalizedStringKey(String(localized: "Buy for \(p.displayPrice)")) }
+        return "Continue"
+    }
+
+    private func disclosure(_ p: Product) -> String {
+        if isLifetime(p) { return String(localized: "One-time purchase. No subscription.") }
+        let period = p.subscription?.subscriptionPeriod.unit == .year ? String(localized: "year") : String(localized: "month")
+        if let trial = freeTrial(p) {
+            return String(localized: "Free for \(PlanCopy.periodText(value: trial.period.value, unit: trial.period.unit)), then \(p.displayPrice)/\(period). Cancel anytime in Settings at least 24 hours before the trial ends and you won't be charged.")
+        }
+        return String(localized: "\(p.displayPrice)/\(period). Renews automatically until cancelled at least 24 hours before the period ends. Manage in Settings › Apple ID › Subscriptions.")
+    }
+
+    // MARK: Actions
 
     private func purchase(_ product: Product) {
         isPurchasing = true
         errorMessage = nil
-
         Task {
             do {
-                let success = try await premiumManager.purchase(product)
+                let success = try await store.purchase(product)
                 isPurchasing = false
-                if success { dismiss() }
+                if success { KHaptics.success(); dismiss() }
             } catch {
                 isPurchasing = false
-                errorMessage = "The purchase couldn't be completed. Please try again."
+                errorMessage = "The purchase couldn't be completed. You weren't charged — please try again."
             }
         }
     }
 
-    private func restorePurchases() {
+    private func restore() {
         isRestoring = true
         errorMessage = nil
-
         Task {
             do {
-                let restored = try await premiumManager.restorePurchases()
+                let restored = try await store.restorePurchases()
                 isRestoring = false
-                if restored {
-                    dismiss()
-                } else {
-                    errorMessage = "No active Keepi Premium purchase was found."
-                }
+                if restored { dismiss() } else { errorMessage = "No Keepi Plus purchase was found for this Apple ID." }
             } catch {
                 isRestoring = false
                 errorMessage = "Keepi couldn't restore purchases. Please try again."

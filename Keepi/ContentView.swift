@@ -1,10 +1,3 @@
-//
-//  ContentView.swift
-//  Keepi
-//
-//  Created by Diego Henrick on 25/08/23.
-//
-
 import SwiftUI
 
 struct ContentView: View {
@@ -13,45 +6,31 @@ struct ContentView: View {
     @AppStorage("hasSeenOnboardingPaywall") private var hasSeenOnboardingPaywall = false
     @State private var showOnboardingPaywall = false
 
+    private var args: [String] { MockData.launchArguments }
+
     var body: some View {
         Group {
-            if ProcessInfo.processInfo.arguments.contains("-mockData") {
-                MainTabView()
-                    .navigationBarBackButtonHidden(true)
-                    .preferredColorScheme(.light)
-            } else if !notFirstTime {
+            if args.contains("-onboarding") || (!notFirstTime && !args.contains("-mockData")) {
                 OnboardingTabView(notFirstTime: $notFirstTime)
+                    .transition(.opacity)
+            } else if args.contains("-paywall") {
+                PaywallView()
             } else {
                 MainTabView()
-                    .navigationBarBackButtonHidden(true)
-                    .preferredColorScheme(.light)
+                    .transition(.opacity)
             }
         }
+        .animation(KMotion.standard, value: notFirstTime)
         .onChange(of: notFirstTime) { completedOnboarding in
             guard completedOnboarding, !hasSeenOnboardingPaywall else { return }
             hasSeenOnboardingPaywall = true
-
             if !premiumManager.hasPremium {
-                showOnboardingPaywall = true
+                // Let the app appear first, then offer Plus once. Always dismissible.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showOnboardingPaywall = true }
             }
         }
-        .fullScreenCover(isPresented: $showOnboardingPaywall) {
+        .sheet(isPresented: $showOnboardingPaywall) {
             PaywallView()
         }
-    }
-}
-
-public func saveIsFirstTime(_ notFirstTime: Bool) {
-    UserDefaults.standard.set(notFirstTime, forKey: "notFirstTime")
-}
-
-func loadIsFirstTime() -> Bool {
-    return UserDefaults.standard.bool(forKey: "notFirstTime")
-}
-
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
-            .environmentObject(StoreKitPremiumManager())
     }
 }

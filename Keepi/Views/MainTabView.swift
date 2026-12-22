@@ -1,75 +1,76 @@
 import SwiftUI
 import FirebaseAuth
 import WidgetKit
+import StoreKit
 
 struct MainTabView: View {
     @StateObject private var interactor = HomeInteractor(
         transactionListManager: TransactionListManager(),
         envelopeListManager: EnvelopeListManager()
     )
-    @State private var selectedTab: MainTab = .today
+    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selectedTab: MainTab = {
+        switch MockData.scene {
+        case "journal": .entries
+        case "reflect": .reflect
+        case "insights": .insights
+        default: .today
+        }
+    }()
     @State private var addEntryRequest = UUID()
     @ObservedObject private var draftManager = DraftManager.shared
+    @ObservedObject private var habits = HabitStore.shared
+
+    private var pendingBadge: Int {
+        interactor.listTransactions.filter { $0.type == .expense && !$0.reflectionCompleted }.count + draftManager.drafts.count
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
             TodayView(selectedTab: $selectedTab, addEntryRequest: addEntryRequest)
-                .tabItem {
-                    Label("Today", systemImage: "sun.max.fill")
-                }
+                .tabItem { Label("Today", systemImage: "sun.max.fill") }
                 .tag(MainTab.today)
 
             EntriesTabView()
-                .tabItem {
-                    Label("Entries", systemImage: "list.bullet.rectangle")
-                }
+                .tabItem { Label("Journal", systemImage: "book.closed.fill") }
                 .tag(MainTab.entries)
 
-
-
             ReflectView()
-                .tabItem {
-                    Label("Reflect", systemImage: "sparkles")
-                }
-                .badge(draftManager.drafts.count)
+                .tabItem { Label("Reflect", systemImage: "sparkles") }
+                .badge(pendingBadge)
                 .tag(MainTab.reflect)
 
-            InsightsTabView()
-                .tabItem {
-                    Label("Insights", systemImage: "chart.bar.xaxis")
-                }
+            PremiumInsightsView()
+                .tabItem { Label("Insights", systemImage: "chart.bar.xaxis") }
                 .tag(MainTab.insights)
         }
         .environmentObject(interactor)
-        .accentColor(Color("darkGreenKeepi"))
+        .tint(KColor.primary)
         .onAppear {
             signInAnonymouslyIfNeeded()
             updateWidgetSnapshot()
+            if MockData.scene == "entry" { openNewEntry() }
         }
-        .onChange(of: widgetSnapshotRefreshKey) { _ in
-            updateWidgetSnapshot()
+        .onChange(of: widgetSnapshotRefreshKey) { _ in updateWidgetSnapshot() }
+        .onChange(of: habits.noSpendDays) { _ in updateWidgetSnapshot() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active, !interactor.isLoading { interactor.flushQuickLogQueue() }
         }
-        .onOpenURL { url in
-            handleDeepLink(url)
+        .onReceive(NotificationCenter.default.publisher(for: QuickLogQueue.didChange)) { _ in
+            if !interactor.isLoading { interactor.flushQuickLogQueue() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .keepiOpenNewEntry)) { _ in openNewEntry() }
+        .onOpenURL { url in handleDeepLink(url) }
         .alert("Something went wrong", isPresented: errorAlertBinding) {
-            Button("OK", role: .cancel) {
-                interactor.errorMessage = nil
-            }
+            Button("OK", role: .cancel) { interactor.errorMessage = nil }
         } message: {
-            Text(interactor.errorMessage ?? "Please try again.")
+            Text(interactor.errorMessage ?? String(localized: "Please try again."))
         }
     }
 
     private var errorAlertBinding: Binding<Bool> {
-        Binding(
-            get: { interactor.errorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    interactor.errorMessage = nil
-                }
-            }
-        )
+        Binding(get: { interactor.errorMessage != nil }, set: { if !$0 { interactor.errorMessage = nil } })
     }
 
     private var widgetSnapshotRefreshKey: String {
@@ -79,33 +80,42 @@ struct MainTabView: View {
     }
 
     private func signInAnonymouslyIfNeeded() {
-        if Auth.auth().currentUser != nil {
+        if MockData.isEnabled || Auth.auth().currentUser != nil {
             interactor.loadData()
             return
         }
-
         Auth.auth().signInAnonymously { _, error in
-            if let error {
-                interactor.errorMessage = error.localizedDescription
+            if error != nil {
+                interactor.isLoading = false
+                interactor.loadFailed = true
                 return
             }
-
             interactor.loadData()
         }
+    }
+
+    private func openNewEntry() {
+        selectedTab = .today
+        addEntryRequest = UUID()
     }
 
     private func handleDeepLink(_ url: URL) {
         guard url.scheme == "keepi" else { return }
-
-        if url.host == "add" {
-            selectedTab = .today
-            addEntryRequest = UUID()
+        switch url.host {
+        case "add": openNewEntry()
+        case "reflect": selectedTab = .reflect
+        default: selectedTab = .today
         }
     }
 
     private func updateWidgetSnapshot() {
-        DailyWidgetDataStore.save(trades: interactor.listTransactions)
-        WidgetCenter.shared.reloadTimelines(ofKind: "KeepiDailyWidget")
+        let dates = interactor.listTransactions.map(\.date)
+        DailyWidgetDataStore.save(
+            trades: interactor.listTransactions,
+            streak: HabitEngine.currentStreak(entryDates: dates, noSpendDays: habits.noSpendDays),
+            week: HabitEngine.lastSevenDays(entryDates: dates, noSpendDays: habits.noSpendDays)
+        )
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
@@ -116,525 +126,297 @@ enum MainTab {
     case insights
 }
 
+// MARK: - Journal
+
 private struct EntriesTabView: View {
-    @EnvironmentObject var interactor: HomeInteractor
+    @EnvironmentObject private var interactor: HomeInteractor
 
-    @State private var showEditTrade = false
-    @State private var selectedTrade = 0
     @State private var searchText = ""
-    @State private var selectedFilter: EntryFilter = .all
-    @State private var showNewEnvelope = false
+    @State private var filter: EntryFilter = .all
     @State private var showNewEntry = false
-    @State private var selectedEnvelopeId: String? = nil
+    @State private var showNewEnvelope = false
+    @State private var editingEntry: TransactionModel?
+    @State private var detailEnvelope: EnvelopeID?
 
-    private var filteredEntries: [TransactionModel] {
-        interactor.listTransactions.filter { entry in
-            let envelopeName = interactor.getEnvelopeNameById(id: entry.envelopeId)
-            let searchableText = ([entry.name, envelopeName, entry.journalEntry])
-                .joined(separator: " ")
-                .lowercased()
-            let matchesSearch = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                searchableText.contains(searchText.lowercased())
+    private struct EnvelopeID: Identifiable { let id: String }
 
-            let matchesFilter: Bool
-            switch selectedFilter {
-            case .all:
-                matchesFilter = true
-            case .pendingReflection:
-                matchesFilter = !entry.reflectionCompleted
-            case .worthIt:
-                matchesFilter = entry.worthIt == true
-            case .wouldSkip:
-                matchesFilter = entry.worthIt == false
-            }
-
-            return matchesSearch && matchesFilter
+    private var filtered: [TransactionModel] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return interactor.listTransactions.filter { entry in
+            let matchesSearch = query.isEmpty || [entry.name, interactor.getEnvelopeNameById(id: entry.envelopeId), entry.journalEntry]
+                .joined(separator: " ").lowercased().contains(query)
+            return matchesSearch && filter.matches(entry)
         }
         .sorted { $0.date > $1.date }
     }
 
+    private var groups: [(day: Date, entries: [TransactionModel])] {
+        let grouped = Dictionary(grouping: filtered) { Calendar.current.startOfDay(for: $0.date) }
+        return grouped.keys.sorted(by: >).map { ($0, grouped[$0] ?? []) }
+    }
+
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color("lightGrayKeepi")
-                    .ignoresSafeArea()
-
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Envelopes & Entries")
-                        .font(.largeTitle)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color("blackKeepi"))
-
-                    entryActions
-
-                    envelopesSection
-
-                    searchField
-                    filterChips
-
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 12) {
-                            if interactor.listTransactions.isEmpty {
-                                emptyEntriesState
-                            } else if filteredEntries.isEmpty {
-                                emptyFilteredState
-                            } else {
-                                ForEach(filteredEntries) { entry in
-                                    Button {
-                                        openEdit(for: entry)
-                                    } label: {
-                                        TransactionCardComponent(
-                                            date: entry.date,
-                                            name: entry.name,
-                                            value: entry.value,
-                                            type: entry.type,
-                                            envelopeName: interactor.getEnvelopeNameById(id: entry.envelopeId),
-                                            feeling: entry.feeling,
-                                            journalEntry: entry.journalEntry,
-                                            onEnvelopeTap: {
-                                                selectedEnvelopeId = entry.envelopeId
-                                            }
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                }
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: KSpace.m, pinnedViews: []) {
+                    KScreenHeader(title: "Journal") {
+                        Menu {
+                            Button { showNewEntry = true } label: { Label("New entry", systemImage: "plus") }
+                            Button { showNewEnvelope = true } label: { Label("New envelope", systemImage: "tray.and.arrow.down") }
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(KColor.onPrimary)
+                                .frame(width: KSpace.minTap, height: KSpace.minTap)
+                                .background(KColor.primary, in: Circle())
+                        }
+                        .accessibilityLabel("Add")
+                    }
+                    envelopes
+                    KSearchField(placeholder: "Search entries, envelopes, notes", text: $searchText)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: KSpace.xs) {
+                            ForEach(EntryFilter.allCases, id: \.self) { f in
+                                KChip(title: f.title, isSelected: filter == f) { filter = f }
                             }
                         }
-                        .padding(.bottom, 24)
+                        .padding(.vertical, 2)
                     }
+                    content
                 }
-                .padding(16)
+                .padding(.horizontal, KSpace.screen)
+                .padding(.bottom, KSpace.section)
+                .kReadableWidth()
             }
-            .navigationBarHidden(true)
-            .sheet(isPresented: $showEditTrade) {
-                if interactor.listTransactions.indices.contains(selectedTrade) {
-                    EditTransactionView(
-                        showEditTransaction: $showEditTrade,
-                        index: selectedTrade,
-                        trade: $interactor.listTransactions[selectedTrade],
-                        selectedIndex: $selectedTrade
-                    )
-                    .environmentObject(interactor)
-                    .presentationDetents([.fraction(0.9)])
-                    .interactiveDismissDisabled()
-                }
-            }
-            .sheet(isPresented: Binding(
-                get: { selectedEnvelopeId != nil },
-                set: { if !$0 { selectedEnvelopeId = nil } }
-            )) {
-                EnvelopeDetailSheet(envelopeId: $selectedEnvelopeId)
-                    .environmentObject(interactor)
-            }
-            .sheet(isPresented: $showNewEnvelope) {
-                NewEnvelopeView(showNewEnvelope: $showNewEnvelope)
-                    .environmentObject(interactor)
-                    .presentationDetents([.fraction(0.9)])
-                    .interactiveDismissDisabled()
-            }
-            .sheet(isPresented: $showNewEntry) {
-                NewTransactionView(showNewTrade: $showNewEntry, interactor: interactor)
-                    .presentationDetents([.fraction(0.9)])
-                    .interactiveDismissDisabled()
-            }
+            .refreshable { interactor.loadData() }
+            .scrollDismissesKeyboard(.immediately)
+            .kScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
         }
+        .sheet(isPresented: $showNewEntry) { EntryEditorView().environmentObject(interactor) }
+        .sheet(isPresented: $showNewEnvelope) { EnvelopeEditorView().environmentObject(interactor) }
+        .sheet(item: $editingEntry) { EntryEditorView(existing: $0).environmentObject(interactor) }
+        .sheet(item: $detailEnvelope) { EnvelopeDetailSheet(envelopeId: $0.id).environmentObject(interactor) }
     }
 
-    private var entryActions: some View {
-        HStack(spacing: 10) {
-            CSVImportLauncherButton {
-                HStack(spacing: 8) {
-                    Image(systemName: "arrow.down.doc.fill")
-                    Text("Import statement")
-                        .lineLimit(1)
-                }
-                .font(.subheadline.bold())
-                .foregroundColor(Color("darkGreenKeepi"))
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color("lightGreenKeepi").opacity(0.24))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                showNewEntry = true
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "plus")
-                    Text("New entry")
-                        .lineLimit(1)
-                }
-                .font(.subheadline.bold())
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color("darkGreenKeepi"))
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private var envelopesSection: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(interactor.listEnvelopes) { envelope in
-                    Button {
-                        selectedEnvelopeId = envelope.id
-                    } label: {
-                        EnvelopeCardView(
-                            icon: envelope.icon,
-                            name: envelope.name,
-                            monthlyBudget: envelope.monthlyBudget,
-                            spent: interactor.spent(forEnvelopeId: envelope.id),
-                            entryCount: interactor.entryCount(forEnvelopeId: envelope.id)
-                        )
+    private var envelopes: some View {
+        VStack(alignment: .leading, spacing: KSpace.xs) {
+            KSectionHeader(title: "Envelopes · this month")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: KSpace.xs) {
+                    ForEach(interactor.listEnvelopes) { env in
+                        Button { detailEnvelope = EnvelopeID(id: env.id) } label: {
+                            EnvelopeTile(envelope: env, spent: interactor.spent(forEnvelopeId: env.id))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button { showNewEnvelope = true } label: {
+                        VStack(spacing: KSpace.xs) {
+                            Image(systemName: "plus").font(.system(size: 18, weight: .bold)).foregroundStyle(KColor.primary)
+                                .frame(width: 36, height: 36).background(KColor.primarySoft, in: Circle())
+                            Text(interactor.listEnvelopes.isEmpty ? "Create your first envelope" : "New envelope")
+                                .font(KFont.footnote.weight(.semibold)).foregroundStyle(KColor.labelSecondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .padding(KSpace.s)
+                        .frame(width: interactor.listEnvelopes.isEmpty ? 200 : 120)
+                        .frame(maxHeight: .infinity)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(KColor.fillStrong, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
                     }
                     .buttonStyle(.plain)
                 }
-
-                Button {
-                    showNewEnvelope = true
-                } label: {
-                    VStack(spacing: 8) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundColor(Color("darkGreenKeepi"))
-                            .frame(width: 48, height: 48)
-                            .background(Color("lightGreenKeepi").opacity(0.3))
-                            .clipShape(Circle())
-
-                        Text("New")
-                            .font(.headline)
-                            .foregroundColor(Color("blackKeepi"))
-                    }
-                    .frame(width: 140)
-                    .frame(minHeight: 170)
-                    .background(Color.white)
-                    .cornerRadius(16)
-                    .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
-                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 4)
         }
     }
 
-    private var emptyEntriesState: some View {
-        VStack(spacing: 12) {
-            Image("keepiTrocas")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(height: 160)
-
-            Text("No entries yet")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
-
-            Text("Add one entry or import a statement to bring in several purchases at once.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(Color(.systemGray))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 48)
-    }
-
-    private var emptyFilteredState: some View {
-        VStack(spacing: 10) {
-            Text("No entries match")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
-
-            Text("Try a different search or filter.")
-                .font(.subheadline)
-                .foregroundColor(Color(.systemGray))
-
-            Button {
+    @ViewBuilder private var content: some View {
+        if interactor.isLoading && interactor.listTransactions.isEmpty {
+            KStateView(kind: .loading, title: "Opening your journal…")
+        } else if interactor.loadFailed && interactor.listTransactions.isEmpty {
+            KStateView(kind: .error, title: "Couldn't load your journal", message: "Check your connection and try again.", actionTitle: "Try again") { interactor.loadData() }
+        } else if interactor.listTransactions.isEmpty {
+            KStateView(kind: .empty(.emptyJournal), title: "Your journal is empty", message: "Log a purchase or import a statement to start seeing your story.", actionTitle: "Log a purchase") { showNewEntry = true }
+        } else if filtered.isEmpty {
+            KStateView(kind: .empty(.lookBack), title: "No entries match", message: "Try a different search or filter.", actionTitle: "Clear filters") {
                 searchText = ""
-                selectedFilter = .all
-            } label: {
-                Text("Clear filters")
-                    .font(.headline)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Color("darkGreenKeepi"))
-                    .cornerRadius(16)
+                filter = .all
             }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 48)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(Color(.systemGray))
-
-            TextField("Search entries, envelopes, motivations", text: $searchText)
-                .font(.body)
-                .foregroundColor(Color("blackKeepi"))
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(Color(.systemGray))
-                }
-            }
-        }
-        .padding(14)
-        .background(.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
-    }
-
-    private var filterChips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(EntryFilter.allCases, id: \.self) { filter in
-                    Button {
-                        selectedFilter = filter
-                    } label: {
-                        Text(filter.title)
-                            .font(.footnote)
-                            .fontWeight(.bold)
-                            .foregroundColor(selectedFilter == filter ? .white : Color("darkGreenKeepi"))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(selectedFilter == filter ? Color("darkGreenKeepi") : .white)
-                            .cornerRadius(16)
+        } else {
+            ForEach(groups, id: \.day) { group in
+                VStack(alignment: .leading, spacing: KSpace.xs) {
+                    KSectionHeader(title: LocalizedStringKey(dayTitle(group.day)), trailing: AnyView(
+                        Text(KeepiFormat.currency(group.entries.reduce(0) { $0 + $1.spendingAmount }))
+                            .font(KFont.caption.monospacedDigit()).foregroundStyle(KColor.labelSecondary)
+                    ))
+                    ForEach(group.entries) { entry in
+                        Button { editingEntry = entry } label: {
+                            EntryRow(entry: entry, envelopeName: interactor.getEnvelopeNameById(id: entry.envelopeId))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 2)
         }
     }
 
-    private func openEdit(for entry: TransactionModel) {
-        guard let index = interactor.listTransactions.firstIndex(where: { $0.id == entry.id }) else {
-            return
-        }
-
-        selectedTrade = index
-        showEditTrade = true
+    private func dayTitle(_ day: Date) -> String {
+        if Calendar.current.isDateInToday(day) { return String(localized: "Today") }
+        if Calendar.current.isDateInYesterday(day) { return String(localized: "Yesterday") }
+        return day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
     }
 }
 
 private enum EntryFilter: CaseIterable {
-    case all
-    case pendingReflection
-    case worthIt
-    case wouldSkip
+    case all, pendingReflection, worthIt, wouldSkip, income
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
-        case .all:
-            return "All"
-        case .pendingReflection:
-            return "Reflect later"
-        case .worthIt:
-            return "Worth it"
-        case .wouldSkip:
-            return "Would skip"
+        case .all: return "All"
+        case .pendingReflection: return "To reflect"
+        case .worthIt: return "Worth it"
+        case .wouldSkip: return "Would skip"
+        case .income: return "Income"
+        }
+    }
+
+    func matches(_ e: TransactionModel) -> Bool {
+        switch self {
+        case .all: return true
+        case .pendingReflection: return e.type == .expense && !e.reflectionCompleted
+        case .worthIt: return e.worthIt == true
+        case .wouldSkip: return e.worthIt == false
+        case .income: return e.type == .income
         }
     }
 }
 
-private struct InsightsTabView: View {
-    @EnvironmentObject var interactor: HomeInteractor
-
-    var body: some View {
-        PremiumInsightsView()
-            .environmentObject(interactor)
-    }
-}
-
-struct MainTabView_Previews: PreviewProvider {
-    static var previews: some View {
-        MainTabView()
-    }
-}
+// MARK: - Settings
 
 struct SettingsView: View {
     @EnvironmentObject private var interactor: HomeInteractor
+    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage("notFirstTime") private var notFirstTime = true
+    @ObservedObject private var reminders = ReminderManager.shared
 
+    @State private var reminderTime = ReminderManager.shared.time
     @State private var showDeleteConfirmation = false
     @State private var isDeleting = false
-    @State private var deletionError = ""
-    @State private var showDeletionError = false
-
-    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @State private var errorText: String?
+    @State private var showPaywall = false
+    @State private var exportURL: URL?
+    @State private var reminderDenied = false
 
     private let privacyPolicyURL = URL(string: "https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md")!
     private let supportURL = URL(string: "mailto:candidohdiego@gmail.com?subject=Keepi%20Support")!
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color("lightGrayKeepi").ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Text("Settings")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(Color("blackKeepi"))
-                        Spacer()
+        NavigationStack {
+            List {
+                Section {
+                    if premiumManager.hasPremium {
+                        Label("Keepi Plus is active", systemImage: "checkmark.seal.fill").foregroundStyle(KColor.primary)
+                        Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) {
+                            Label("Manage subscription", systemImage: "creditcard")
+                        }
+                    } else {
+                        Button { showPaywall = true } label: {
+                            HStack(spacing: KSpace.s) {
+                                FrogMascot(mood: .calm, animated: false).frame(width: 44, height: 44)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Keepi Plus").font(KFont.headline).foregroundStyle(KColor.label)
+                                    Text("All insights, weekly review and imports").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary)
+                            }
+                        }
                     }
-                    .overlay(
+                }
+
+                Section {
+                    Toggle(isOn: Binding(get: { reminders.isEnabled }, set: { on in
+                        if on {
+                            Task { reminderDenied = !(await reminders.enable(at: reminderTime)) }
+                        } else {
+                            reminders.disable()
+                        }
+                    })) {
+                        Label("Daily reminder", systemImage: "bell.fill")
+                    }
+                    if reminders.isEnabled {
+                        DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                            .onChange(of: reminderTime) { t in
+                                reminders.time = t
+                                reminders.reschedule()
+                            }
+                    }
+                } header: { Text("Habit") } footer: {
+                    Text(reminderDenied ? "Notifications are off for Keepi. Turn them on in iOS Settings." : "One gentle nudge a day to log or mark a no-spend day.")
+                }
+
+                Section("Your data") {
+                    Button { export() } label: { Label("Export entries (CSV)", systemImage: "square.and.arrow.up") }
+                        .disabled(interactor.listTransactions.isEmpty)
+                    CSVImportLauncherButton {
                         HStack {
+                            Label("Import statement (CSV)", systemImage: "arrow.down.doc")
                             Spacer()
-                            Button("Done") { dismiss() }
-                                .font(.headline)
-                                .foregroundColor(Color("darkGreenKeepi"))
+                            if !premiumManager.canUse(.csvImport) { Image(systemName: "lock.fill").foregroundStyle(KColor.labelTertiary) }
                         }
-                    )
-                    .padding()
-
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 24) {
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Premium Features")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(Color(.systemGray))
-                                    .padding(.horizontal, 8)
-
-                                CSVImportLauncherButton {
-                                    HStack {
-                                        Label("Import statement", systemImage: "arrow.down.doc")
-                                        Spacer()
-                                        if !premiumManager.canUse(.csvImport) {
-                                            Image(systemName: "lock.fill")
-                                                .foregroundColor(.gray)
-                                        }
-                                    }
-                                    .padding()
-                                    .background(Color.white)
-                                    .cornerRadius(16)
-                                    .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundColor(Color("blackKeepi"))
-                            }
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Privacy")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(Color(.systemGray))
-                                    .padding(.horizontal, 8)
-
-                                VStack(spacing: 0) {
-                                    NavigationLink {
-                                        PrivacyDetailsView()
-                                    } label: {
-                                        HStack {
-                                            Text("How Keepi uses your data")
-                                            Spacer()
-                                            Image(systemName: "chevron.right")
-                                                .foregroundColor(.gray)
-                                                .font(.footnote)
-                                        }
-                                        .padding()
-                                        .foregroundColor(Color("blackKeepi"))
-                                    }
-
-                                    Divider()
-                                        .padding(.horizontal)
-
-                                    Link(destination: privacyPolicyURL) {
-                                        HStack {
-                                            Label("Privacy policy", systemImage: "hand.raised.fill")
-                                            Spacer()
-                                            Image(systemName: "arrow.up.right")
-                                                .foregroundColor(.gray)
-                                                .font(.footnote)
-                                        }
-                                        .padding()
-                                        .foregroundColor(Color("blackKeepi"))
-                                    }
-                                }
-                                .background(Color.white)
-                                .cornerRadius(16)
-                                .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
-                            }
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Support")
-                                    .font(.subheadline)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(Color(.systemGray))
-                                    .padding(.horizontal, 8)
-
-                                Link(destination: supportURL) {
-                                    HStack {
-                                        Label("Contact support", systemImage: "envelope.fill")
-                                        Spacer()
-                                        Image(systemName: "arrow.up.right")
-                                            .foregroundColor(.gray)
-                                            .font(.footnote)
-                                    }
-                                    .padding()
-                                    .background(Color.white)
-                                    .cornerRadius(16)
-                                    .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
-                                    .foregroundColor(Color("blackKeepi"))
-                                }
-                            }
-
-                            VStack(alignment: .leading, spacing: 8) {
-                                Button(role: .destructive) {
-                                    showDeleteConfirmation = true
-                                } label: {
-                                    HStack {
-                                        Label("Delete my data", systemImage: "trash.fill")
-                                        Spacer()
-                                        if isDeleting {
-                                            ProgressView()
-                                        }
-                                    }
-                                    .padding()
-                                    .background(Color.white)
-                                    .cornerRadius(16)
-                                    .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
-                                }
-                                .disabled(isDeleting)
-
-                                Text("Deletes your entries, envelopes, reflections, and anonymous Keepi account.")
-                                    .font(.footnote)
-                                    .foregroundColor(Color(.systemGray))
-                                    .padding(.horizontal, 8)
-                            }
-
-                        }
-                        .padding(16)
+                        .contentShape(Rectangle())
                     }
+                    NavigationLink { PrivacyDetailsView() } label: { Label("How Keepi uses your data", systemImage: "lock.shield") }
+                    Link(destination: privacyPolicyURL) { Label("Privacy policy", systemImage: "hand.raised.fill") }
+                }
+
+                Section("Support") {
+                    Link(destination: supportURL) { Label("Contact support", systemImage: "envelope.fill") }
+                    Button {
+                        if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                            SKStoreReviewController.requestReview(in: scene)
+                        }
+                    } label: { Label("Rate Keepi", systemImage: "star.fill") }
+                }
+
+                Section {
+                    Button(role: .destructive) { showDeleteConfirmation = true } label: {
+                        HStack {
+                            Label("Delete my data", systemImage: "trash.fill")
+                            Spacer()
+                            if isDeleting { ProgressView() }
+                        }
+                    }
+                    .disabled(isDeleting)
+                } footer: {
+                    Text("Deletes your entries, envelopes, reflections and anonymous Keepi account.")
                 }
             }
-            .navigationBarHidden(true)
+            .tint(KColor.primary)
+            .scrollContentBackground(.hidden)
+            .kScreenBackground()
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Delete all Keepi data?", isPresented: $showDeleteConfirmation, titleVisibility: .visible) {
-                Button("Delete permanently", role: .destructive) {
-                    deleteAccountData()
-                }
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("This cannot be undone.")
-            }
-            .alert("Couldn't delete your data", isPresented: $showDeletionError) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text(deletionError)
+                Button("Delete permanently", role: .destructive) { deleteAccountData() }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("This cannot be undone.") }
+            .alert("Something went wrong", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: { Text(errorText ?? "") }
+            .sheet(isPresented: $showPaywall) { PaywallView() }
+            .sheet(item: Binding(get: { exportURL.map(ShareItem.init) }, set: { if $0 == nil { exportURL = nil } })) { item in
+                ShareSheet(items: [item.url])
             }
         }
+    }
+
+    private func export() {
+        let csv = CSVExporter.csv(for: interactor.listTransactions) { interactor.getEnvelopeNameById(id: $0) }
+        do { exportURL = try CSVExporter.writeTemporaryFile(csv) } catch { errorText = error.localizedDescription }
     }
 
     private func deleteAccountData() {
@@ -644,11 +426,9 @@ struct SettingsView: View {
             DispatchQueue.main.async {
                 isDeleting = false
                 if let error {
-                    deletionError = error.localizedDescription
-                    showDeletionError = true
+                    errorText = error.localizedDescription
                     return
                 }
-
                 notFirstTime = false
                 dismiss()
             }
@@ -656,69 +436,46 @@ struct SettingsView: View {
     }
 }
 
+struct ShareItem: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
 private struct PrivacyDetailsView: View {
-    @Environment(\.dismiss) private var dismiss
-
     var body: some View {
-        ZStack {
-            Color("lightGrayKeepi").ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                HStack {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.title3)
-                            .foregroundColor(Color("darkGreenKeepi"))
-                    }
-                    Spacer()
-                    Text("Your data")
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color("blackKeepi"))
-                    Spacer()
-                    Image(systemName: "chevron.left")
-                        .font(.title3)
-                        .opacity(0)
-                }
-                .padding()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 24) {
-                        PrivacySection(title: "Data stored", text: "Keepi stores your anonymous account identifier, entries, envelope budgets, reflections, feelings, and journal text in Firebase. Pending CSV imports are stored locally on this device, and a limited daily snapshot is shared with the Keepi widget.")
-
-                        PrivacySection(title: "Purpose", text: "This data is used only to provide syncing, budgeting, reflection, and reporting features. Keepi does not sell your data or use it for advertising or cross-app tracking.")
-
-                        PrivacySection(title: "Retention and deletion", text: "Data remains until you delete it from Settings. Deleting your data removes the anonymous sync account, imported drafts, learned categorization rules, and widget snapshot.")
-                    }
-                    .padding(16)
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: KSpace.m) {
+                PrivacySection(title: "Data stored", text: "Keepi stores an anonymous account identifier, your entries, envelope budgets, reflections, feelings and notes in Firebase so they sync and aren't lost. Pending CSV imports, no-spend days and reminder settings stay on this device, and a small daily summary is shared with the Keepi widget.")
+                PrivacySection(title: "No bank login", text: "Keepi never asks for bank credentials. You decide what goes in your journal.")
+                PrivacySection(title: "Purpose", text: "This data is used only to provide syncing, budgeting, reflection and reports. Keepi doesn't sell your data or use it for ads or cross-app tracking.")
+                PrivacySection(title: "Retention and deletion", text: "Data stays until you delete it in Settings. Deleting removes the anonymous account, imported drafts, learned categorization rules, local habit data and the widget summary.")
             }
+            .padding(KSpace.screen)
+            .kReadableWidth()
         }
-        .navigationBarHidden(true)
+        .kScreenBackground()
+        .navigationTitle("Your data")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 private struct PrivacySection: View {
-    let title: String
-    let text: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
-
-            Text(text)
-                .font(.body)
-                .foregroundColor(Color(.darkGray))
+        VStack(alignment: .leading, spacing: KSpace.xs) {
+            Text(title).font(KFont.headline).foregroundStyle(KColor.label)
+            Text(text).font(KFont.body).foregroundStyle(KColor.labelSecondary).fixedSize(horizontal: false, vertical: true)
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 8, y: 4)
+        .kCard()
     }
 }

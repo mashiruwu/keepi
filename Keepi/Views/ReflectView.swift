@@ -3,18 +3,16 @@ import SwiftUI
 enum ReflectionItem: Identifiable, Equatable {
     case draft(ImportedEntryDraft)
     case transaction(TransactionModel)
-    
+
     var id: String {
         switch self {
         case .draft(let draft): return draft.id.uuidString
         case .transaction(let transaction): return transaction.id
         }
     }
-    
-    static func == (lhs: ReflectionItem, rhs: ReflectionItem) -> Bool {
-        return lhs.id == rhs.id
-    }
-    
+
+    static func == (lhs: ReflectionItem, rhs: ReflectionItem) -> Bool { lhs.id == rhs.id }
+
     var date: Date {
         switch self {
         case .draft(let draft): return draft.date
@@ -23,650 +21,357 @@ enum ReflectionItem: Identifiable, Equatable {
     }
 }
 
+/// One purchase at a time: how did it feel, was it planned, worth it?
 struct ReflectView: View {
-    @EnvironmentObject var interactor: HomeInteractor
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ObservedObject var draftManager = DraftManager.shared
-    @EnvironmentObject var premiumManager: StoreKitPremiumManager
+    @EnvironmentObject private var interactor: HomeInteractor
+    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @ObservedObject private var draftManager = DraftManager.shared
 
-    @State private var selectedPendingIndex = 0
-    
-    // Form State
+    @State private var skippedIDs: [String] = []
     @State private var draftTitle = ""
-    @State private var selectedEnvelopeId = ""
-    @State private var selectedFeeling = 2
-    @State private var worthIt = true
-    @State private var spendingIntent: SpendingIntent? = nil
-    @State private var journalEntry = ""
-    
-    // Smart Match State
+    @State private var envelopeId = ""
+    @State private var feeling: FeelingKind?
+    @State private var intent: SpendingIntent?
+    @State private var worthIt: Bool?
+    @State private var note = ""
     @State private var smartMatchId: String?
     @State private var smartMatchReason: String?
-    
+    @State private var loadedItemID: String?
+
     @State private var isSaving = false
-    @State private var showSaveError = false
-    @State private var saveErrorMessage = ""
+    @State private var errorMessage: String?
     @State private var showPaywall = false
+    @State private var reflectedThisSession = 0
 
     private var pendingItems: [ReflectionItem] {
-        let drafts = premiumManager.canUse(.reviewInbox)
-            ? draftManager.drafts.map { ReflectionItem.draft($0) }
-            : []
-        let transactions = interactor.listTransactions
-            .filter { !$0.reflectionCompleted }
+        let drafts = premiumManager.canUse(.reviewInbox) ? draftManager.drafts.map { ReflectionItem.draft($0) } : []
+        let entries = interactor.listTransactions
+            .filter { $0.type == .expense && !$0.reflectionCompleted }
             .sorted { $0.date > $1.date }
             .map { ReflectionItem.transaction($0) }
-        return drafts + transactions
+        let all = entries + drafts
+        // Skipped items move to the back of the queue.
+        return all.filter { !skippedIDs.contains($0.id) } + all.filter { skippedIDs.contains($0.id) }
     }
 
-    private var currentItem: ReflectionItem? {
-        guard pendingItems.indices.contains(selectedPendingIndex) else {
-            return pendingItems.first
-        }
-        return pendingItems[selectedPendingIndex]
-    }
+    private var current: ReflectionItem? { pendingItems.first }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color("lightGrayKeepi")
-                    .ignoresSafeArea()
-              VStack {
-                  ZStack(alignment: .leading) {
-                      Rectangle()
-                          .frame(height: 240)
-                          .foregroundColor(Color("darkGreenKeepi"))
-                          .roundedCorner(16, corners: [.bottomLeft, .bottomRight])
-
-                      HStack(alignment: .top) {
-                          Image("keepi")
-                              .resizable()
-                              .aspectRatio(contentMode: .fit)
-                              .frame(height: 40)
-
-                          Spacer()
-
-                          Image("keepiMascote")
-                              .resizable()
-                              .aspectRatio(contentMode: .fit)
-                              .frame(height: 120)
-                      }
-                      .padding(.horizontal, 16)
-                  }
-
-                  Spacer()
-              }
-              .ignoresSafeArea()
-
-                VStack(spacing: 24) {
-                    if !premiumManager.canUse(.reviewInbox), !draftManager.drafts.isEmpty {
-                        lockedImportsBanner
-                    }
-                    if let item = currentItem {
-                        reflectionForm(for: item)
-                            .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: KSpace.l) {
+                    KScreenHeader(title: "Reflect", subtitle: subtitle)
+                    if !premiumManager.canUse(.reviewInbox), !draftManager.drafts.isEmpty { lockedImportsBanner }
+                    if let item = current {
+                        form(for: item)
                             .id(item.id)
+                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                    } else if interactor.isLoading {
+                        KStateView(kind: .loading, title: "Opening your journal…")
                     } else {
                         emptyState
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, KSpace.screen)
+                .padding(.bottom, KSpace.section)
+                .kReadableWidth()
             }
-            .navigationBarHidden(true)
-            .onAppear {
-                loadCurrentItem()
-            }
-            .onChange(of: selectedPendingIndex) { _ in
-                loadCurrentItem()
-            }
-            .onChange(of: pendingItems.count) { _ in
-                if selectedPendingIndex >= pendingItems.count {
-                    selectedPendingIndex = max(pendingItems.count - 1, 0)
+            .scrollDismissesKeyboard(.interactively)
+            .kScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .bottom) { if current != nil { actionBar } }
+        }
+        .onAppear(perform: loadCurrentIfNeeded)
+        .onChange(of: current?.id) { _ in loadCurrentIfNeeded() }
+        .alert("Couldn't save reflection", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(errorMessage ?? "") }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+    }
+
+    private var subtitle: LocalizedStringKey? {
+        let n = pendingItems.count
+        if n == 0 { return nil }
+        return n == 1 ? "1 purchase left" : LocalizedStringKey(String(localized: "\(n) purchases left"))
+    }
+
+    // MARK: Form
+
+    private func form(for item: ReflectionItem) -> some View {
+        VStack(alignment: .leading, spacing: KSpace.section) {
+            summary(for: item)
+
+            VStack(alignment: .leading, spacing: KSpace.s) {
+                Text("How did it feel?").font(KFont.headline).foregroundStyle(KColor.label)
+                HStack(spacing: 0) {
+                    ForEach(FeelingKind.allCases) { kind in
+                        Button {
+                            KHaptics.tap()
+                            KMotion.perform(KMotion.spring) { feeling = kind }
+                        } label: {
+                            VStack(spacing: 6) {
+                                FeelingFace(kind: kind, muted: feeling != nil && feeling != kind)
+                                    .frame(width: 50, height: 50)
+                                    .scaleEffect(feeling == kind && !KMotion.reduceMotion ? 1.1 : 1)
+                                Text(kind.title).font(KFont.footnote.weight(feeling == kind ? .bold : .regular))
+                                    .foregroundStyle(feeling == kind ? KColor.label : KColor.labelSecondary)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 84)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(kind.title)
+                        .accessibilityAddTraits(feeling == kind ? [.isButton, .isSelected] : .isButton)
+                    }
                 }
-                loadCurrentItem()
+                .padding(.vertical, KSpace.xs)
+                .background(KColor.surface, in: RoundedRectangle(cornerRadius: KRadius.card, style: .continuous))
             }
-            .alert("Couldn't save reflection", isPresented: $showSaveError) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text(saveErrorMessage)
+
+            VStack(alignment: .leading, spacing: KSpace.s) {
+                Text("Was it planned?").font(KFont.headline).foregroundStyle(KColor.label)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: KSpace.xs) { intentChips }
+                    VStack(alignment: .leading, spacing: KSpace.xs) { intentChips }
+                }
             }
-            .sheet(isPresented: $showPaywall) {
-                PaywallView()
+
+            VStack(alignment: .leading, spacing: KSpace.s) {
+                Text("Would you buy it again?").font(KFont.headline).foregroundStyle(KColor.label)
+                HStack(spacing: KSpace.xs) {
+                    KChip(title: "Yes", systemImage: "hand.thumbsup.fill", isSelected: worthIt == true) { worthIt = worthIt == true ? nil : true }
+                    KChip(title: "No", systemImage: "hand.thumbsdown.fill", isSelected: worthIt == false) { worthIt = worthIt == false ? nil : false }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: KSpace.s) {
+                Text("Why did you buy it?").font(KFont.headline).foregroundStyle(KColor.label)
+                TextField("A short note for future you (optional)", text: $note, axis: .vertical)
+                    .lineLimit(2...5)
+                    .font(KFont.body)
+                    .padding(KSpace.m)
+                    .background(KColor.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(KColor.separator, lineWidth: KBorder.hairline))
             }
         }
     }
 
+    @ViewBuilder private var intentChips: some View {
+        KChip(title: "Planned", isSelected: intent == .planned) { intent = intent == .planned ? nil : .planned }
+        KChip(title: "Impulsive", isSelected: intent == .impulsive) { intent = intent == .impulsive ? nil : .impulsive }
+        KChip(title: "Not sure", isSelected: intent == .unsure) { intent = intent == .unsure ? nil : .unsure }
+    }
+
+    @ViewBuilder private func summary(for item: ReflectionItem) -> some View {
+        switch item {
+        case .transaction(let entry):
+            HStack(spacing: KSpace.s) {
+                EnvelopeBadge(icon: interactor.listEnvelopes.first { $0.id == entry.envelopeId }?.icon ?? "", id: entry.envelopeId, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.name).font(KFont.title3).foregroundStyle(KColor.label).lineLimit(2)
+                    Text("\(interactor.getEnvelopeNameById(id: entry.envelopeId)) · \(entry.date.formatted(date: .abbreviated, time: .shortened))")
+                        .font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                }
+                Spacer(minLength: KSpace.xs)
+                Text(KeepiFormat.currency(entry.value)).font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.label)
+            }
+            .kCard()
+        case .draft(let draft):
+            VStack(alignment: .leading, spacing: KSpace.s) {
+                HStack {
+                    Label("Imported", systemImage: "arrow.down.doc").font(KFont.caption).foregroundStyle(KColor.primary)
+                    Spacer()
+                    Text(KeepiFormat.currency(draft.amount < 0 ? -draft.amount : draft.amount))
+                        .font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.label)
+                }
+                TextField("Title", text: $draftTitle)
+                    .font(KFont.title3)
+                    .padding(.horizontal, KSpace.s).frame(minHeight: 46)
+                    .background(KColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text(draft.date.formatted(date: .abbreviated, time: .omitted)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                if let reason = smartMatchReason, smartMatchId == envelopeId {
+                    Label(reason, systemImage: "wand.and.stars").font(KFont.footnote).foregroundStyle(KColor.primary)
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: KSpace.xs) {
+                        KChip(title: "None", isSelected: envelopeId.isEmpty) { envelopeId = "" }
+                        ForEach(interactor.listEnvelopes) { env in
+                            KChip(title: LocalizedStringKey(env.name), systemImage: EnvelopeIcon.symbol(for: env.icon), isSelected: envelopeId == env.id) { envelopeId = env.id }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .kCard()
+        }
+    }
+
+    private var actionBar: some View {
+        HStack(spacing: KSpace.s) {
+            Button("Skip") {
+                guard let id = current?.id else { return }
+                KMotion.perform { skippedIDs.removeAll { $0 == id }; skippedIDs.append(id) }
+            }
+            .buttonStyle(.kSecondary)
+            .frame(maxWidth: 140)
+            .disabled(pendingItems.count < 2 || isSaving)
+
+            Button { if let current { save(current) } } label: {
+                HStack { if isSaving { ProgressView().tint(KColor.onPrimary) }; Text(feeling == nil ? "Pick a feeling" : "Save") }
+            }
+            .buttonStyle(.kPrimary)
+            .disabled(feeling == nil || isSaving)
+        }
+        .padding(.horizontal, KSpace.screen)
+        .padding(.vertical, KSpace.s)
+        .background(KColor.background)
+        .kReadableWidth()
+    }
+
     private var lockedImportsBanner: some View {
-        Button {
-            showPaywall = true
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "lock.fill")
-                    .foregroundColor(Color("darkGreenKeepi"))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("\(draftManager.drafts.count) imported entries waiting")
-                        .font(.headline)
-                        .foregroundColor(Color("blackKeepi"))
-                    Text("Restore Premium to continue reviewing them.")
-                        .font(.caption)
-                        .foregroundColor(.gray)
+        Button { showPaywall = true } label: {
+            HStack(spacing: KSpace.s) {
+                Image(systemName: "lock.fill").foregroundStyle(KColor.primary)
+                    .frame(width: 40, height: 40).background(KColor.primarySoft, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "\(draftManager.drafts.count) imported entries waiting")).font(KFont.headline).foregroundStyle(KColor.label)
+                    Text("Reviewing imports is part of Keepi Plus.").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundColor(.gray)
+                Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary)
             }
-            .padding(16)
-            .background(.white)
-            .cornerRadius(16)
-            .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
+            .kCard()
         }
         .buttonStyle(.plain)
     }
 
-    private func reflectionForm(for item: ReflectionItem) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            
-            // Header / Title & Amount
-            switch item {
-            case .draft(let draft):
-                draftHeader(draft: draft)
-            case .transaction(let transaction):
-                entrySummary(transaction)
-            }
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 24) {
-                    feelingSection
-                    plannedSection
-                    if case .transaction = item {
-                        worthItSection
-                    }
-                    journalSection
-                }
-                .padding(.bottom, 12)
-            }
-
-            HStack(spacing: 12) {
-                secondaryButton(title: "Skip for now") {
-                    withAnimation {
-                        skipItem()
-                    }
-                }
-
-                primaryButton(title: "Save") {
-                    saveReflection(for: item)
-                }
-            }
-        }
-    }
-
-    private func draftHeader(draft: ImportedEntryDraft) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        TextField("Title", text: $draftTitle)
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(Color("blackKeepi"))
-                            .multilineTextAlignment(.leading)
-                    }
-                    
-                    Spacer()
-                    
-                    Text(KeepiFormat.currency(draft.amount < 0 ? -draft.amount : draft.amount))
-                        .font(.headline)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color("darkGreenKeepi"))
-                }
-                
-                Text(TransactionListManager.date2string(date: draft.date, dateFormat: "dd MMM"))
-                    .font(.footnote)
-                    .foregroundColor(Color(.systemGray))
-            }
-            
-            Divider()
-            
-            envelopeSection(draft: draft)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
-    }
-
-    private func entrySummary(_ entry: TransactionModel) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.name)
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color("blackKeepi"))
-
-                    Text(interactor.getEnvelopeNameById(id: entry.envelopeId))
-                        .font(.subheadline)
-                        .foregroundColor(Color(.systemGray))
-                }
-
-                Spacer()
-
-                Text(KeepiFormat.currency(entry.value))
-                    .font(.headline)
-                    .fontWeight(.bold)
-                    .foregroundColor(Color("darkGreenKeepi"))
-            }
-
-            Text(TransactionListManager.date2string(date: entry.date, dateFormat: "dd MMM"))
-                .font(.footnote)
-                .foregroundColor(Color(.systemGray))
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
-    }
-    
-    private func envelopeSection(draft: ImportedEntryDraft) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let smartMatchId = smartMatchId, draft.suggestedEnvelopeID == nil, selectedEnvelopeId == smartMatchId {
-                Text("Suggested:")
-                    .font(.headline)
-                    .fontWeight(.bold)
-                if let reason = smartMatchReason {
-                    Text(reason)
-                        .font(.caption)
-                        .foregroundColor(.gray)
-                }
-            } else {
-                Text("Envelope")
-                    .font(.headline)
-                    .fontWeight(.bold)
-            }
-            
-            Menu {
-                Picker("Envelope", selection: $selectedEnvelopeId) {
-                    ForEach(interactor.listEnvelopes) { env in
-                        Text(env.name).tag(env.id)
-                    }
-                }
-            } label: {
-                HStack {
-                    if let envName = interactor.listEnvelopes.first(where: { $0.id == selectedEnvelopeId })?.name {
-                        Text(envName)
-                    } else {
-                        Text("Select Envelope")
-                    }
-                    Spacer()
-                    Text("Change")
-                        .font(.footnote)
-                        .foregroundColor(.blue)
-                }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(UIColor.systemGray6))
-                .cornerRadius(12)
-            }
-            .foregroundColor(.primary)
-        }
-    }
-
-    private var feelingSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("How did this purchase feel?")
-                .font(.headline)
-                .fontWeight(.bold)
-
-            adaptiveChoiceLayout {
-                feelingButton(title: "🙂 Good", value: 0)
-                feelingButton(title: "😐 Neutral", value: 2)
-                feelingButton(title: "😕 Regret", value: 3)
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private func feelingButton(title: String, value: Int) -> some View {
-        Button(action: { selectedFeeling = value }) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.bold)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-                .background(selectedFeeling == value ? Color("lightGreenKeepi").opacity(0.2) : .white)
-                .foregroundColor(selectedFeeling == value ? Color("darkGreenKeepi") : Color("darkGreenKeepi"))
-                .cornerRadius(12)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(selectedFeeling == value ? Color("lightGreenKeepi") : Color.clear, lineWidth: 2)
-                )
-                .shadow(color: Color.black.opacity(0.04), radius: 4, y: 2)
-        }
-    }
-
-    private var plannedSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Was it planned?")
-                .font(.headline)
-                .fontWeight(.bold)
-
-            adaptiveChoiceLayout {
-                choiceButton(title: "Planned", isSelected: spendingIntent == .planned) {
-                    spendingIntent = .planned
-                }
-                
-                choiceButton(title: "Impulsive", isSelected: spendingIntent == .impulsive) {
-                    spendingIntent = .impulsive
-                }
-                
-                choiceButton(title: "Not sure", isSelected: spendingIntent == .unsure) {
-                    spendingIntent = .unsure
-                }
-            }
-        }
-    }
-
-    private var worthItSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Would you make this purchase again?")
-                .font(.headline)
-                .fontWeight(.bold)
-
-            adaptiveChoiceLayout {
-                choiceButton(title: "Yes", isSelected: worthIt) {
-                    worthIt = true
-                }
-
-                choiceButton(title: "No", isSelected: !worthIt) {
-                    worthIt = false
-                }
-            }
-        }
-    }
-
-    private var journalSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Note (optional)")
-                .font(.headline)
-                .fontWeight(.bold)
-
-            TextField("What do you want to remember?", text: $journalEntry, axis: .vertical)
-                .lineLimit(3...6)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .background(.white)
-                .cornerRadius(16)
-                .shadow(color: Color.black.opacity(0.04), radius: 4, y: 2)
-        }
-    }
-
     private var emptyState: some View {
-        VStack(spacing: 12) {
-            Spacer()
-
-            Image("keepiTrocas")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(height: 160)
-
-            Text("No pending reflections")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
-
-            Text("Entries you save for later will appear here.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(Color(.systemGray))
-
-            Spacer()
+        VStack(spacing: KSpace.s) {
+            SceneArtwork(scene: .allReflected, height: 170)
+            Text(reflectedThisSession > 0 ? "All caught up!" : "Nothing to reflect on")
+                .font(KFont.title3).foregroundStyle(KColor.label)
+            Text(reflectedThisSession > 0
+                 ? LocalizedStringKey(String(localized: "You reflected on \(reflectedThisSession) purchases. Future you says thanks."))
+                 : "Purchases you save without a feeling wait here until you're ready.")
+                .font(KFont.subheadline).foregroundStyle(KColor.labelSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .padding(.top, KSpace.section)
     }
 
-    private func choiceButton(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.bold)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-                .background(isSelected ? Color("darkGreenKeepi") : .white)
-                .foregroundColor(isSelected ? .white : Color("darkGreenKeepi"))
-                .cornerRadius(12)
-                .shadow(color: Color.black.opacity(0.04), radius: 4, y: 2)
-        }
-    }
+    // MARK: Logic
 
-    private func adaptiveChoiceLayout<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout { content() }
-    }
-
-    private func primaryButton(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if isSaving {
-                    ProgressView()
-                        .tint(.white)
-                }
-                Text(isSaving ? "Saving..." : title)
-                    .font(.body)
-                    .fontWeight(.bold)
-            }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(Color("darkGreenKeepi"))
-                .cornerRadius(16)
-        }
-        .disabled(isSaving)
-    }
-
-    private func secondaryButton(title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.body)
-                .fontWeight(.bold)
-                .foregroundColor(Color("darkGreenKeepi"))
-                .frame(maxWidth: .infinity, minHeight: 54)
-                .background(.white)
-                .cornerRadius(16)
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
-        }
-    }
-
-    private func loadCurrentItem() {
-        guard let item = currentItem else {
-            selectedFeeling = 2
-            worthIt = true
-            spendingIntent = nil
-            journalEntry = ""
-            draftTitle = ""
-            selectedEnvelopeId = interactor.listEnvelopes.first?.id ?? ""
-            smartMatchId = nil
-            smartMatchReason = nil
-            return
-        }
-
+    private func loadCurrentIfNeeded() {
+        guard let item = current else { loadedItemID = nil; return }
+        guard loadedItemID != item.id else { return }
+        loadedItemID = item.id
+        feeling = nil
+        worthIt = nil
+        smartMatchId = nil
+        smartMatchReason = nil
         switch item {
         case .draft(let draft):
             draftTitle = draft.originalTitle
-            selectedFeeling = 2 // Neutral default
-            worthIt = true
-            spendingIntent = draft.spendingIntent
-            journalEntry = draft.description ?? ""
-            
-            // Smart Match
-            if premiumManager.canUse(.smartCategorization) {
-                let matchResult = SmartMatcher.suggestEnvelope(
-                    for: draft,
-                    history: interactor.listTransactions,
-                    merchantRules: interactor.merchantRules,
-                    categoryMappings: interactor.categoryMappings
-                )
-                self.smartMatchId = matchResult?.envelopeID
-                self.smartMatchReason = matchResult?.reason
-            } else {
-                self.smartMatchId = nil
-                self.smartMatchReason = nil
+            intent = draft.spendingIntent
+            note = draft.description ?? ""
+            if premiumManager.canUse(.smartCategorization),
+               let match = SmartMatcher.suggestEnvelope(for: draft, history: interactor.listTransactions, merchantRules: interactor.merchantRules, categoryMappings: interactor.categoryMappings) {
+                smartMatchId = match.envelopeID
+                smartMatchReason = match.reason
             }
-            selectedEnvelopeId = draft.suggestedEnvelopeID ?? self.smartMatchId ?? (interactor.listEnvelopes.first?.id ?? "")
-            
+            envelopeId = draft.suggestedEnvelopeID ?? smartMatchId ?? ""
         case .transaction(let entry):
-            selectedFeeling = entry.feeling
-            worthIt = entry.worthIt ?? true
-            spendingIntent = entry.spendingIntent
-            journalEntry = entry.journalEntry.isEmpty ? entry.note : entry.journalEntry
             draftTitle = entry.name
-            selectedEnvelopeId = entry.envelopeId
-            smartMatchId = nil
-            smartMatchReason = nil
+            intent = entry.spendingIntent
+            worthIt = entry.worthIt
+            note = entry.journalEntry.isEmpty ? entry.note : entry.journalEntry
+            envelopeId = entry.envelopeId
         }
     }
 
-    private func saveReflection(for item: ReflectionItem) {
-        guard !isSaving else { return }
+    private func save(_ item: ReflectionItem) {
+        guard !isSaving, let feeling else { return }
         isSaving = true
-        
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         switch item {
         case .draft(let draft):
-            guard !draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            let title = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else {
                 isSaving = false
-                saveErrorMessage = "Enter a title before saving."
-                showSaveError = true
+                errorMessage = String(localized: "Enter a title before saving.")
                 return
             }
             let isExpense = draft.amount < 0
             let transaction = TransactionModel(
                 id: TradeIdentity.make(),
-                name: draftTitle,
-                value: isExpense ? draft.amount * -1 : draft.amount,
-                envelopeId: selectedEnvelopeId,
-                feeling: selectedFeeling,
+                name: title,
+                value: isExpense ? -draft.amount : draft.amount,
+                envelopeId: envelopeId,
+                feeling: feeling.rawValue,
                 date: draft.date,
                 reflectionCompleted: true,
-                worthIt: selectedFeeling == 0 ? true : (selectedFeeling == 3 ? false : true),
-                spendingIntent: spendingIntent,
+                worthIt: worthIt,
+                spendingIntent: intent,
                 type: isExpense ? .expense : .income,
-                journalEntry: journalEntry.trimmingCharacters(in: .whitespacesAndNewlines),
-                importMetadata: ImportMetadata(
-                    sourceType: "csv",
-                    sourceFingerprint: draft.sourceFingerprint,
-                    originalTitle: draft.originalTitle,
-                    importedAt: Date()
-                )
+                journalEntry: trimmedNote,
+                importMetadata: ImportMetadata(sourceType: "csv", sourceFingerprint: draft.sourceFingerprint, originalTitle: draft.originalTitle, importedAt: Date())
             )
-            
             interactor.addTransaction(transaction: transaction) { error in
                 DispatchQueue.main.async {
                     if let error {
                         isSaving = false
-                        saveErrorMessage = error.localizedDescription
-                        showSaveError = true
+                        errorMessage = error.localizedDescription
                         return
                     }
-
                     saveLearnedCategorization(for: draft)
                     do {
-                        try withAnimation {
-                            try draftManager.removeDraft(id: draft.id)
-                        }
-                        isSaving = false
+                        try draftManager.removeDraft(id: draft.id)
                     } catch {
-                        isSaving = false
-                        saveErrorMessage = "The entry was saved, but Keepi couldn't remove its local import draft. It will be ignored as a duplicate next time."
-                        showSaveError = true
+                        errorMessage = String(localized: "The entry was saved, but Keepi couldn't remove its local import draft. It will be ignored as a duplicate next time.")
                     }
+                    finishSave()
                 }
             }
-            
         case .transaction(let entry):
-            let updatedEntry = TransactionModel(
-                id: entry.id,
-                name: entry.name,
-                value: entry.value,
-                envelopeId: entry.envelopeId,
-                feeling: selectedFeeling,
-                date: entry.date,
-                reflectionCompleted: true,
-                worthIt: worthIt,
-                spendingIntent: spendingIntent,
-                type: entry.type,
-                note: entry.note,
-                journalEntry: journalEntry.trimmingCharacters(in: .whitespacesAndNewlines),
-                importMetadata: entry.importMetadata
+            let updated = TransactionModel(
+                id: entry.id, name: entry.name, value: entry.value, envelopeId: entry.envelopeId,
+                feeling: feeling.rawValue, date: entry.date, reflectionCompleted: true,
+                worthIt: worthIt, spendingIntent: intent, type: entry.type, note: entry.note,
+                journalEntry: trimmedNote, importMetadata: entry.importMetadata
             )
-
-            interactor.updateTransaction(transaction: updatedEntry) { error in
+            interactor.updateTransaction(transaction: updated) { error in
                 DispatchQueue.main.async {
-                    isSaving = false
                     if let error {
-                        saveErrorMessage = error.localizedDescription
-                        showSaveError = true
+                        isSaving = false
+                        errorMessage = error.localizedDescription
                         return
                     }
+                    finishSave()
                 }
             }
         }
     }
 
-    private func skipItem() {
-        guard pendingItems.count > 1 else { return }
-        selectedPendingIndex = (selectedPendingIndex + 1) % pendingItems.count
+    private func finishSave() {
+        isSaving = false
+        KHaptics.success()
+        KMotion.perform { reflectedThisSession += 1 }
     }
 
     private func saveLearnedCategorization(for draft: ImportedEntryDraft) {
-        guard !selectedEnvelopeId.isEmpty else { return }
+        guard !envelopeId.isEmpty else { return }
         let normalizedTitle = MerchantNormalizer.normalize(draft.originalTitle)
-        if let existingRule = interactor.merchantRules.first(where: { $0.pattern == normalizedTitle && $0.matchType == .normalizedExact }) {
-            var updatedRule = existingRule
-            updatedRule.envelopeID = selectedEnvelopeId
-            updatedRule.useCount += 1
-            updatedRule.lastUsedAt = Date()
-            interactor.rulesListManager.saveRule(updatedRule)
+        if var rule = interactor.merchantRules.first(where: { $0.pattern == normalizedTitle && $0.matchType == .normalizedExact }) {
+            rule.envelopeID = envelopeId
+            rule.useCount += 1
+            rule.lastUsedAt = Date()
+            interactor.rulesListManager.saveRule(rule)
         } else {
-            interactor.rulesListManager.saveRule(MerchantEnvelopeRule(
-                id: UUID().uuidString,
-                pattern: normalizedTitle,
-                matchType: .normalizedExact,
-                envelopeID: selectedEnvelopeId,
-                useCount: 1,
-                lastUsedAt: Date()
-            ))
+            interactor.rulesListManager.saveRule(MerchantEnvelopeRule(id: UUID().uuidString, pattern: normalizedTitle, matchType: .normalizedExact, envelopeID: envelopeId, useCount: 1, lastUsedAt: Date()))
         }
-
         if let category = draft.originalCategory?.trimmingCharacters(in: .whitespacesAndNewlines), !category.isEmpty {
-            interactor.rulesListManager.saveMapping(
-                ExternalCategoryMapping(sourceCategory: category, envelopeID: selectedEnvelopeId)
-            )
+            interactor.rulesListManager.saveMapping(ExternalCategoryMapping(sourceCategory: category, envelopeID: envelopeId))
         }
-    }
-}
-
-struct ReflectView_Previews: PreviewProvider {
-    static var previews: some View {
-        ReflectView()
-            .environmentObject(HomeInteractor(transactionListManager: TransactionListManager(), envelopeListManager: EnvelopeListManager()))
-            .environmentObject(StoreKitPremiumManager())
-    }
-}
-
-extension View {
-    func roundedCorner(_ radius: CGFloat, corners: UIRectCorner) -> some View {
-        clipShape(RoundedCorner(radius: radius, corners: corners) )
-    }
-}
-
-struct RoundedCorner: Shape {
-    var radius: CGFloat = .infinity
-    var corners: UIRectCorner = .allCorners
-
-    func path(in rect: CGRect) -> Path {
-        let path = UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius))
-        return Path(path.cgPath)
     }
 }

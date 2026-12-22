@@ -1,24 +1,24 @@
 import SwiftUI
 
-enum InsightsTimeFilter: String, CaseIterable {
-    case thisMonth = "This Month"
-    case lastMonth = "Last Month"
-    case thisYear = "This Year"
-    case allTime = "All Time"
+enum InsightsPeriod: CaseIterable {
+    case week, month, all
 
-    func isIncluded(_ date: Date) -> Bool {
-        let calendar = Calendar.current
-        let now = Date()
-
+    var title: LocalizedStringKey {
         switch self {
-        case .thisMonth:
+        case .week: return "7 days"
+        case .month: return "This month"
+        case .all: return "All time"
+        }
+    }
+
+    func includes(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        switch self {
+        case .week:
+            guard let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)) else { return true }
+            return date >= start
+        case .month:
             return calendar.isDate(date, equalTo: now, toGranularity: .month)
-        case .lastMonth:
-            guard let lastMonth = calendar.date(byAdding: .month, value: -1, to: now) else { return true }
-            return calendar.isDate(date, equalTo: lastMonth, toGranularity: .month)
-        case .thisYear:
-            return calendar.isDate(date, equalTo: now, toGranularity: .year)
-        case .allTime:
+        case .all:
             return true
         }
     }
@@ -29,544 +29,280 @@ struct PremiumInsightsView: View {
     @EnvironmentObject private var premiumManager: StoreKitPremiumManager
     @ObservedObject private var draftManager = DraftManager.shared
 
+    @State private var period: InsightsPeriod = .month
     @State private var showPaywall = false
-    @State private var timeFilter: InsightsTimeFilter = .thisMonth
+    @State private var showWeekly = false
 
-    private var filteredTransactions: [TransactionModel] {
-        interactor.listTransactions.filter { timeFilter.isIncluded($0.date) }
-    }
-
-    private var expenses: [TransactionModel] {
-        filteredTransactions.filter { $0.type == .expense }
-    }
-
-    private var totalSpending: Decimal {
-        expenses.reduce(0) { $0 + $1.spendingAmount }
-    }
-
-    private var reflectedCount: Int {
-        expenses.filter(\.reflectionCompleted).count
-    }
-
-    private var reflectionProgress: Double {
-        guard !expenses.isEmpty else { return 0 }
-        return Double(reflectedCount) / Double(expenses.count)
-    }
-
-    private var intentAnalytics: IntentAnalytics {
-        IntentAnalyticsEngine.generateAnalytics(
-            from: filteredTransactions,
-            envelopes: interactor.listEnvelopes
-        )
-    }
-
-    private var emotionalAnalytics: EmotionalAnalytics {
-        EmotionalAnalyticsEngine.generateAnalytics(
-            from: filteredTransactions,
-            envelopes: interactor.listEnvelopes
-        )
+    private var isPlus: Bool { premiumManager.canUse(.emotionalAnalytics) }
+    private var periodEntries: [TransactionModel] { interactor.listTransactions.filter { period.includes($0.date) } }
+    private var expenses: [TransactionModel] { periodEntries.filter { $0.type == .expense } }
+    private var reflected: [TransactionModel] { expenses.filter(\.reflectionCompleted) }
+    private var total: Decimal { expenses.reduce(0) { $0 + $1.spendingAmount } }
+    private var patterns: [SpendingPattern] { PatternEngine.patterns(for: periodEntries) { interactor.getEnvelopeNameById(id: $0) } }
+    private var weekly: WeeklyReflection? {
+        WeeklyReflectionEngine.generateReflection(for: interactor.listTransactions, unreviewedDraftsCount: draftManager.drafts.count, envelopes: interactor.listEnvelopes)
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                Color("lightGrayKeepi").ignoresSafeArea()
-
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 0) {
-                        hero
-
-                        if interactor.listTransactions.isEmpty {
-                            emptyState
-                                .padding(.horizontal, 16)
-                                .padding(.top, -28)
-                        } else if filteredTransactions.isEmpty {
-                            emptyPeriodState
-                                .padding(.horizontal, 16)
-                                .padding(.top, -28)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: KSpace.l) {
+                    KScreenHeader(title: "Insights", subtitle: "The story behind your spending")
+                    HStack(spacing: KSpace.xs) {
+                        ForEach(InsightsPeriod.allCases, id: \.self) { p in
+                            KChip(title: p.title, isSelected: period == p) { period = p }
+                        }
+                    }
+                    if interactor.isLoading && interactor.listTransactions.isEmpty {
+                        KStateView(kind: .loading, title: "Opening your journal…")
+                    } else if expenses.isEmpty {
+                        KStateView(kind: .empty(.insightsLocked), title: "No spending in this period", message: "Log a few purchases and reflect on them — your patterns will show up here.")
+                    } else {
+                        summary
+                        patternsSection
+                        if weekly != nil { weeklyLink }
+                        if isPlus {
+                            feelingBreakdown
+                            intentBreakdown
+                            envelopeRegret
                         } else {
-                            insightsContent
-                                .padding(.horizontal, 16)
-                                .padding(.top, -28)
+                            lockedCard
                         }
                     }
-                    .padding(.bottom, 96)
                 }
-                .ignoresSafeArea(edges: .top)
+                .padding(.horizontal, KSpace.screen)
+                .padding(.bottom, KSpace.section)
+                .kReadableWidth()
             }
-            .navigationBarHidden(true)
-            .sheet(isPresented: $showPaywall) {
-                PaywallView()
+            .kScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showWeekly) {
+                if let weekly { WeeklyReflectionView(reflection: weekly) }
+            }
+        }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+    }
+
+    // MARK: Summary
+
+    private var summary: some View {
+        let progress = expenses.isEmpty ? 0 : Double(reflected.count) / Double(expenses.count)
+        return VStack(alignment: .leading, spacing: KSpace.m) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Spent").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
+                    Text(KeepiFormat.currency(total)).font(KFont.amountHero).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Worth it").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
+                    Text(worthItShare).font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.primary)
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                KProgressBar(value: progress)
+                Text(String(localized: "\(reflected.count) of \(expenses.count) purchases reflected on"))
+                    .font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+            }
+        }
+        .kCard(padding: KSpace.l)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var worthItShare: String {
+        guard !reflected.isEmpty else { return "–" }
+        let share = Double(reflected.filter { !$0.isRegretted }.count) / Double(reflected.count)
+        return share.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    // MARK: Patterns
+
+    @ViewBuilder private var patternsSection: some View {
+        KSectionHeader(title: "Keepi noticed")
+        if patterns.isEmpty {
+            HStack(spacing: KSpace.s) {
+                FrogMascot(mood: .thinking, animated: false).frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Patterns need a few more reflections").font(KFont.headline).foregroundStyle(KColor.label)
+                    Text(String(localized: "\(min(reflected.count, PatternEngine.minimumEntries)) of \(PatternEngine.minimumEntries) reflections in this period"))
+                        .font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                    KProgressBar(value: Double(reflected.count) / Double(PatternEngine.minimumEntries))
+                }
+            }
+            .kCard()
+        } else {
+            VStack(spacing: KSpace.xs) {
+                ForEach(Array(patterns.enumerated()), id: \.element.id) { index, pattern in
+                    if index == 0 || isPlus {
+                        patternRow(pattern).kEntrance(delay: Double(index) * 0.04)
+                    }
+                }
+                if !isPlus && patterns.count > 1 {
+                    Button { showPaywall = true } label: {
+                        HStack(spacing: KSpace.s) {
+                            Image(systemName: "lock.fill").foregroundStyle(KColor.primary)
+                                .frame(width: 36, height: 36).background(KColor.primarySoft, in: Circle())
+                            Text(String(localized: "\(patterns.count - 1) more patterns with Keepi Plus"))
+                                .font(KFont.bodyBold).foregroundStyle(KColor.label)
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary)
+                        }
+                        .kCard()
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }
 
-    private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            Color("darkGreenKeepi")
-
-            Circle()
-                .fill(Color("lightGreenKeepi").opacity(0.18))
-                .frame(width: 210, height: 210)
-                .offset(x: 150, y: 52)
-
-            Circle()
-                .stroke(Color.white.opacity(0.09), lineWidth: 22)
-                .frame(width: 125, height: 125)
-                .offset(x: -46, y: 64)
-
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Insights")
-                            .font(.largeTitle.bold())
-                        Text("The story behind your spending")
-                            .font(.subheadline)
-                            .foregroundColor(.white.opacity(0.72))
-                    }
-                    .foregroundColor(.white)
-
-                    Spacer()
-
-                    Menu {
-                        ForEach(InsightsTimeFilter.allCases, id: \.self) { filter in
-                            Button(filter.rawValue) { timeFilter = filter }
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(shortFilterTitle)
-                                .lineLimit(1)
-                            Image(systemName: "chevron.down")
-                                .font(.caption2.bold())
-                        }
-                        .font(.caption.bold())
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
-                        .background(.white.opacity(0.14), in: Capsule())
-                        .overlay(Capsule().stroke(.white.opacity(0.16), lineWidth: 1))
-                    }
-                    .accessibilityLabel("Insights period, \(timeFilter.rawValue)")
-                }
-
-                if !filteredTransactions.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("SPENT \(timeFilter.rawValue.uppercased())")
-                            .font(.caption2.bold())
-                            .tracking(1.2)
-                            .foregroundColor(Color("lightGreenKeepi"))
-                        Text(KeepiFormat.currency(totalSpending))
-                            .font(.system(size: 38, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 64)
-            .padding(.bottom, 52)
-        }
-        .frame(minHeight: filteredTransactions.isEmpty ? 220 : 280)
-        .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
-    }
-
-    private var insightsContent: some View {
-        VStack(spacing: 18) {
-            reflectionSnapshot
-            intentStory
-            emotionalStory
-            MeaningfulPatternsView(transactions: filteredTransactions)
-            weeklyReflectionCard
-        }
-    }
-
-    private var reflectionSnapshot: some View {
-        HStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .stroke(Color("lightGreenKeepi").opacity(0.22), lineWidth: 7)
-                Circle()
-                    .trim(from: 0, to: reflectionProgress)
-                    .stroke(
-                        Color("darkGreenKeepi"),
-                        style: StrokeStyle(lineWidth: 7, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                Text("\(Int(reflectionProgress * 100))%")
-                    .font(.subheadline.bold())
-                    .foregroundColor(Color("darkGreenKeepi"))
-            }
-            .frame(width: 66, height: 66)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(reflectionHeadline)
-                    .font(.title3.bold())
-                    .foregroundColor(Color("blackKeepi"))
-                Text("\(reflectedCount) of \(expenses.count) purchases carry the context behind the number.")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
+    private func patternRow(_ p: SpendingPattern) -> some View {
+        HStack(alignment: .top, spacing: KSpace.s) {
+            Image(systemName: p.symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(KColor.label.opacity(0.8))
+                .frame(width: 40, height: 40)
+                .background(KTint.forID(p.id), in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                .accessibilityHidden(true)
+            Text(p.text).font(KFont.bodyBold).foregroundStyle(KColor.label).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(18)
-        .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: Color.black.opacity(0.07), radius: 18, y: 8)
+        .kCard()
     }
 
-    @ViewBuilder
-    private var intentStory: some View {
-        if premiumManager.canUse(.spendingIntentAnalytics) {
-            NavigationLink(destination: IntentAnalyticsView(analytics: intentAnalytics)) {
-                VStack(alignment: .leading, spacing: 20) {
-                    sectionHeader(
-                        eyebrow: "INTENTION",
-                        title: intentHeadline,
-                        symbol: "arrow.up.right"
-                    )
-
-                    if intentAnalytics.hasEnoughData {
-                        intentBar
-                        HStack {
-                            intentLegend(label: "Planned", color: Color("darkGreenKeepi"), amount: intentAmount(.planned))
-                            Spacer()
-                            intentLegend(label: "Impulsive", color: Color("lightGreenKeepi"), amount: intentAmount(.impulsive))
-                        }
-                    } else {
-                        dataProgress(
-                            current: intentAnalytics.totalReflectedCount,
-                            target: IntentAnalyticsEngine.minimumReflectionThreshold,
-                            message: "Keep reflecting to reveal your spending rhythm."
-                        )
+    private var weeklyLink: some View {
+        Button { if premiumManager.canUse(.weeklyReflection) { showWeekly = true } else { showPaywall = true } } label: {
+            HStack(spacing: KSpace.s) {
+                Image(systemName: "calendar.badge.clock").font(.system(size: 18, weight: .semibold)).foregroundStyle(KColor.label.opacity(0.8))
+                    .frame(width: 40, height: 40).background(KTint.softButter, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Last week in review").font(KFont.headline).foregroundStyle(KColor.label)
+                    if !premiumManager.canUse(.weeklyReflection) {
+                        Label("Keepi Plus", systemImage: "lock.fill").font(KFont.footnote.weight(.semibold)).foregroundStyle(KColor.primary)
                     }
                 }
-                .padding(20)
-                .background(
-                    LinearGradient(
-                        colors: [.white, Color("lightGreenKeepi").opacity(0.10)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 28, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(Color("darkGreenKeepi").opacity(0.08), lineWidth: 1)
-                )
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary)
             }
-            .buttonStyle(.plain)
-        } else {
-            lockedStory(
-                eyebrow: "INTENTION",
-                title: "What was planned—and what was in the moment",
-                symbol: "brain.head.profile"
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var emotionalStory: some View {
-        if premiumManager.canUse(.emotionalAnalytics) {
-            NavigationLink(destination: EmotionalAnalyticsView(analytics: emotionalAnalytics)) {
-                VStack(alignment: .leading, spacing: 18) {
-                    sectionHeader(
-                        eyebrow: "FEELINGS",
-                        title: emotionalHeadline,
-                        symbol: "arrow.up.right"
-                    )
-
-                    if emotionalAnalytics.hasEnoughData {
-                        HStack(alignment: .bottom, spacing: 10) {
-                            ForEach(Array(emotionalAnalytics.spendingByFeeling.prefix(3).enumerated()), id: \.element.id) { index, metric in
-                                feelingTile(metric: metric, rank: index)
-                            }
-                        }
-                    } else {
-                        dataProgress(
-                            current: emotionalAnalytics.totalReflectedCount,
-                            target: EmotionalAnalyticsEngine.minimumReflectionThreshold,
-                            message: "A few more reflections will bring your emotional pattern into focus."
-                        )
-                    }
-                }
-                .padding(20)
-                .background(Color("blackKeepi"), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .overlay(alignment: .topTrailing) {
-                    Circle()
-                        .fill(Color("lightGreenKeepi").opacity(0.13))
-                        .frame(width: 130, height: 130)
-                        .offset(x: 42, y: -48)
-                        .allowsHitTesting(false)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            }
-            .buttonStyle(.plain)
-        } else {
-            lockedStory(
-                eyebrow: "FEELINGS",
-                title: "See which moods shape your spending",
-                symbol: "face.smiling"
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var weeklyReflectionCard: some View {
-        if let reflection = WeeklyReflectionEngine.generateReflection(
-            for: interactor.listTransactions,
-            unreviewedDraftsCount: draftManager.drafts.count,
-            envelopes: interactor.listEnvelopes
-        ) {
-            Group {
-                if premiumManager.canUse(.weeklyReflection) {
-                    NavigationLink(destination: WeeklyReflectionView(reflection: reflection)) {
-                        weeklyReflectionLabel(locked: false)
-                    }
-                } else {
-                    Button { showPaywall = true } label: {
-                        weeklyReflectionLabel(locked: true)
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func weeklyReflectionLabel(locked: Bool) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("YOUR WEEK, IN CONTEXT")
-                    .font(.caption2.bold())
-                    .tracking(1.2)
-                    .foregroundColor(Color("darkGreenKeepi"))
-                Text("Your weekly reflection is ready")
-                    .font(.title3.bold())
-                    .foregroundColor(Color("blackKeepi"))
-                HStack(spacing: 5) {
-                    if locked { Image(systemName: "lock.fill") }
-                    Text(locked ? "Unlock reflection" : "Take a quiet look back")
-                }
-                .font(.footnote.bold())
-                .foregroundColor(Color("darkGreenKeepi"))
-            }
-
-            Spacer()
-
-            Image("keepiMascote")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 84, height: 84)
-        }
-        .padding(.leading, 20)
-        .padding(.trailing, 10)
-        .padding(.vertical, 14)
-        .background(Color("lightGreenKeepi").opacity(0.24), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-
-    private func sectionHeader(eyebrow: String, title: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(eyebrow)
-                    .font(.caption2.bold())
-                    .tracking(1.3)
-                    .foregroundColor(Color("lightGreenKeepi"))
-                Text(title)
-                    .font(.title2.bold())
-                    .foregroundColor(eyebrow == "FEELINGS" ? .white : Color("blackKeepi"))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Image(systemName: symbol)
-                .font(.caption.bold())
-                .foregroundColor(eyebrow == "FEELINGS" ? .white : Color("darkGreenKeepi"))
-                .frame(width: 34, height: 34)
-                .background((eyebrow == "FEELINGS" ? Color.white : Color("lightGreenKeepi")).opacity(0.14), in: Circle())
-        }
-    }
-
-    private var intentBar: some View {
-        GeometryReader { proxy in
-            let plannedWidth = max(proxy.size.width * plannedRatio, plannedRatio > 0 ? 10 : 0)
-            HStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color("darkGreenKeepi"))
-                    .frame(width: plannedWidth)
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color("lightGreenKeepi"))
-            }
-        }
-        .frame(height: 22)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Planned spending \(Int(plannedRatio * 100)) percent")
-    }
-
-    private func intentLegend(label: String, color: Color, amount: Decimal) -> some View {
-        HStack(spacing: 7) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(.caption).foregroundColor(.secondary)
-                Text(KeepiFormat.currency(amount)).font(.subheadline.bold()).foregroundColor(Color("blackKeepi"))
-            }
-        }
-    }
-
-    private func feelingTile(metric: FeelingMetric, rank: Int) -> some View {
-        VStack(spacing: 8) {
-            Image("feeling\(metric.feelingIndex)")
-                .resizable()
-                .scaledToFit()
-                .frame(width: rank == 0 ? 48 : 38, height: rank == 0 ? 48 : 38)
-            Text(feelingName(metric.feelingIndex))
-                .font(.caption.bold())
-                .lineLimit(1)
-            Text(KeepiFormat.currency(metric.totalSpent))
-                .font(.caption2)
-                .foregroundColor(.white.opacity(0.68))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .foregroundColor(.white)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, rank == 0 ? 16 : 12)
-        .background(.white.opacity(rank == 0 ? 0.14 : 0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    private func dataProgress(current: Int, target: Int, message: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProgressView(value: Double(current), total: Double(target))
-                .tint(Color("lightGreenKeepi"))
-            Text("\(current) of \(target) reflections")
-                .font(.caption.bold())
-                .foregroundColor(Color("darkGreenKeepi"))
-            Text(message)
-                .font(.footnote)
-                .foregroundColor(.secondary)
-        }
-    }
-
-    private func lockedStory(eyebrow: String, title: String, symbol: String) -> some View {
-        Button { showPaywall = true } label: {
-            HStack(spacing: 16) {
-                Image(systemName: symbol)
-                    .font(.title2)
-                    .foregroundColor(Color("darkGreenKeepi"))
-                    .frame(width: 52, height: 52)
-                    .background(Color("lightGreenKeepi").opacity(0.20), in: Circle())
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(eyebrow)
-                        .font(.caption2.bold())
-                        .tracking(1.2)
-                        .foregroundColor(Color("darkGreenKeepi"))
-                    Text(title)
-                        .font(.headline)
-                        .foregroundColor(Color("blackKeepi"))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "lock.fill")
-                    .font(.caption)
-                    .foregroundColor(Color("darkGreenKeepi"))
-            }
-            .padding(20)
-            .background(.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .kCard()
         }
         .buttonStyle(.plain)
     }
 
-    private var emptyState: some View {
-        insightEmptyState(
-            title: "Your story starts with one entry",
-            message: "Add purchases and reflections. Keepi will turn them into patterns you can actually feel and use."
-        )
-    }
+    // MARK: Plus breakdowns
 
-    private var emptyPeriodState: some View {
-        insightEmptyState(
-            title: "A quiet period",
-            message: "There are no entries in \(timeFilter.rawValue.lowercased()). Choose another period to look back."
-        )
-    }
-
-    private func insightEmptyState(title: String, message: String) -> some View {
-        VStack(spacing: 14) {
-            Image("keepiTrocas")
-                .resizable()
-                .scaledToFit()
-                .frame(height: 132)
-            Text(title)
-                .font(.title2.bold())
-                .foregroundColor(Color("blackKeepi"))
-            Text(message)
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
-            if !interactor.listTransactions.isEmpty {
-                Menu {
-                    ForEach(InsightsTimeFilter.allCases, id: \.self) { filter in
-                        Button(filter.rawValue) { timeFilter = filter }
+    private var feelingBreakdown: some View {
+        let byFeeling = Dictionary(grouping: reflected, by: \.feelingKind)
+        let maxAmount = byFeeling.values.map { $0.reduce(Decimal(0)) { $0 + $1.spendingAmount } }.max() ?? 1
+        return VStack(alignment: .leading, spacing: KSpace.s) {
+            KSectionHeader(title: "Spending by feeling")
+            VStack(spacing: KSpace.s) {
+                ForEach(FeelingKind.allCases.reversed()) { kind in
+                    let items = byFeeling[kind] ?? []
+                    let amount = items.reduce(Decimal(0)) { $0 + $1.spendingAmount }
+                    HStack(spacing: KSpace.s) {
+                        FeelingFace(kind: kind).frame(width: 28, height: 28)
+                        GeometryReader { geo in
+                            Capsule().fill(kind.color)
+                                .frame(width: max(6, geo.size.width * ratio(amount, maxAmount)))
+                                .frame(maxHeight: .infinity, alignment: .center)
+                        }
+                        .frame(height: 12)
+                        Text(KeepiFormat.currency(amount)).font(KFont.footnote.monospacedDigit().weight(.semibold)).foregroundStyle(KColor.labelSecondary)
+                            .frame(minWidth: 72, alignment: .trailing)
                     }
-                } label: {
-                    Text("Choose another period")
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(Color("darkGreenKeepi"), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(String(localized: "\(kind.name): \(KeepiFormat.currency(amount)), \(items.count) purchases"))
                 }
             }
-        }
-        .padding(24)
-        .background(.white, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .shadow(color: Color.black.opacity(0.07), radius: 18, y: 8)
-    }
-
-    private var shortFilterTitle: String {
-        switch timeFilter {
-        case .thisMonth: return "This month"
-        case .lastMonth: return "Last month"
-        case .thisYear: return "This year"
-        case .allTime: return "All time"
+            .kCard()
         }
     }
 
-    private var reflectionHeadline: String {
-        if reflectionProgress >= 0.8 { return "You captured the full picture" }
-        if reflectionProgress >= 0.4 { return "Your story is taking shape" }
-        return "There’s more behind the numbers"
-    }
-
-    private var intentHeadline: String {
-        guard intentAnalytics.hasEnoughData else { return "Was it planned—or in the moment?" }
-        let percentage = Int(plannedRatio * 100)
-        return percentage >= 50
-            ? "\(percentage)% of reflected spending was planned"
-            : "In-the-moment spending led this period"
-    }
-
-    private var emotionalHeadline: String {
-        guard emotionalAnalytics.hasEnoughData,
-              let top = emotionalAnalytics.spendingByFeeling.first else {
-            return "How did spending feel?"
+    private var intentBreakdown: some View {
+        VStack(alignment: .leading, spacing: KSpace.s) {
+            KSectionHeader(title: "Planned vs impulsive")
+            HStack(spacing: KSpace.xs) {
+                intentTile(.planned, title: "Planned", symbol: "checkmark.circle.fill")
+                intentTile(.impulsive, title: "Impulsive", symbol: "bolt.fill")
+            }
         }
-        return "You spent most while feeling \(feelingName(top.feelingIndex).lowercased())"
     }
 
-    private var plannedRatio: Double {
-        let planned = decimalDouble(intentAmount(.planned))
-        let total = intentAnalytics.metrics.reduce(0.0) { $0 + decimalDouble($1.totalSpent) }
-        return total > 0 ? planned / total : 0
+    private func intentTile(_ intent: SpendingIntent, title: LocalizedStringKey, symbol: String) -> some View {
+        let items = expenses.filter { $0.spendingIntent == intent }
+        let amount = items.reduce(Decimal(0)) { $0 + $1.spendingAmount }
+        let judged = items.filter { $0.reflectionCompleted }
+        let regret = judged.isEmpty ? nil : Double(judged.filter(\.isRegretted).count) / Double(judged.count)
+        return VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: symbol).font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
+            Text(KeepiFormat.currency(amount)).font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.7)
+            Text(String(localized: "\(items.count) purchases")).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+            if let regret {
+                Text(String(localized: "\(regret.formatted(.percent.precision(.fractionLength(0)))) regretted"))
+                    .font(KFont.footnote.weight(.semibold)).foregroundStyle(regret > 0.4 ? KColor.warning : KColor.primary)
+            }
+        }
+        .kCard()
+        .accessibilityElement(children: .combine)
     }
 
-    private func intentAmount(_ intent: SpendingIntent) -> Decimal {
-        intentAnalytics.metrics.first(where: { $0.intent == intent })?.totalSpent ?? 0
+    private var envelopeRegret: some View {
+        let groups = Self.regretGroups(reflected)
+        return VStack(alignment: .leading, spacing: KSpace.s) {
+            KSectionHeader(title: "Regret by envelope")
+            VStack(spacing: KSpace.s) {
+                ForEach(groups) { g in
+                    let share = g.share
+                    HStack(spacing: KSpace.s) {
+                        EnvelopeBadge(icon: interactor.listEnvelopes.first { $0.id == g.id }?.icon ?? "", id: g.id, size: 32)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(interactor.getEnvelopeNameById(id: g.id)).font(KFont.subheadlineBold).foregroundStyle(KColor.label)
+                                Spacer()
+                                Text(share.formatted(.percent.precision(.fractionLength(0)))).font(KFont.footnote.monospacedDigit().weight(.semibold)).foregroundStyle(KColor.labelSecondary)
+                            }
+                            KProgressBar(value: share, tint: share > 0.4 ? KColor.warning : KColor.primary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .kCard()
+        }
     }
 
-    private func decimalDouble(_ value: Decimal) -> Double {
-        NSDecimalNumber(decimal: value).doubleValue
+    private var lockedCard: some View {
+        VStack(spacing: KSpace.s) {
+            SceneArtwork(scene: .insightsLocked, height: 130)
+            Text("See what drives your spending").font(KFont.headline).foregroundStyle(KColor.label)
+            Text("Feelings, impulses and envelopes side by side — and which purchases you'd skip next time.")
+                .font(KFont.subheadline).foregroundStyle(KColor.labelSecondary).multilineTextAlignment(.center)
+            Button("Unlock with Keepi Plus") { showPaywall = true }.buttonStyle(.kPrimary).padding(.top, KSpace.xs)
+        }
+        .kCard(padding: KSpace.l)
     }
 
-    private func feelingName(_ index: Int) -> String {
-        FeelingList.getFeelings().first(where: { $0.index == index })?.name ?? "Unknown"
+    struct RegretGroup: Identifiable {
+        let id: String
+        let total: Int
+        let regret: Int
+        var share: Double { total > 0 ? Double(regret) / Double(total) : 0 }
+    }
+
+    /// Envelopes ranked by the share of reflected purchases that were regretted (top 5).
+    static func regretGroups(_ items: [TransactionModel]) -> [RegretGroup] {
+        let byEnvelope: [String: [TransactionModel]] = Dictionary(grouping: items, by: { $0.envelopeId })
+        var groups: [RegretGroup] = []
+        for (id, list) in byEnvelope where !list.isEmpty {
+            let regret = list.filter { $0.isRegretted }.count
+            groups.append(RegretGroup(id: id, total: list.count, regret: regret))
+        }
+        groups.sort { $0.share > $1.share }
+        return Array(groups.prefix(5))
+    }
+
+    private func ratio(_ a: Decimal, _ b: Decimal) -> CGFloat {
+        guard b > 0 else { return 0 }
+        return CGFloat(NSDecimalNumber(decimal: a / b).doubleValue)
     }
 }
