@@ -24,6 +24,8 @@ class HomeInteractor: ObservableObject {
     @Published var merchantRules: [MerchantEnvelopeRule] = []
     @Published var categoryMappings: [ExternalCategoryMapping] = []
     @Published var errorMessage: String?
+    @Published var isLoading = true
+    @Published var loadFailed = false
 
     private var cancellables: [AnyCancellable] = []
 
@@ -61,24 +63,23 @@ class HomeInteractor: ObservableObject {
     }
 
     func loadData() {
-        if ProcessInfo.processInfo.arguments.contains("-mockData") {
-            self.listEnvelopes = [
-                Envelope(id: "env1", name: "Groceries", icon: "cart", monthlyBudget: 500, createdAt: Date(), updatedAt: Date()),
-                Envelope(id: "env2", name: "Leisure", icon: "ticket", monthlyBudget: 200, createdAt: Date(), updatedAt: Date()),
-                Envelope(id: "env3", name: "Transport", icon: "car", monthlyBudget: 150, createdAt: Date(), updatedAt: Date())
-            ]
-            self.listTransactions = [
-                TransactionModel(id: "t1", name: "Whole Foods", value: 45.50, envelopeId: "env1", feeling: 4, date: Date().addingTimeInterval(-3600), reflectionCompleted: true, type: .expense),
-                TransactionModel(id: "t2", name: "Cinema", value: 15.00, envelopeId: "env2", feeling: 3, date: Date().addingTimeInterval(-86400), reflectionCompleted: true, type: .expense),
-                TransactionModel(id: "t3", name: "Uber", value: 12.00, envelopeId: "env3", feeling: 2, date: Date().addingTimeInterval(-86400 * 2), reflectionCompleted: true, type: .expense)
-            ]
+        if MockData.isEnabled {
+            self.listEnvelopes = MockData.envelopes()
+            self.listTransactions = MockData.transactions()
+            self.isLoading = false
             return
         }
 
         rulesListManager.refreshUserIdIfNeeded()
+        loadFailed = false
         transactionListManager.fetchTransactions { error in
-            if let error {
-                self.errorMessage = error.localizedDescription
+            DispatchQueue.main.async {
+                self.isLoading = false
+                if error != nil {
+                    self.loadFailed = true
+                } else {
+                    self.flushQuickLogQueue()
+                }
             }
         }
         envelopeListManager.fetchEnvelopes { error in
@@ -100,6 +101,38 @@ class HomeInteractor: ObservableObject {
                 self.errorMessage = error.localizedDescription
             }
             completion?(error)
+        }
+    }
+
+    func removeTransaction(id: String, completion: ((Error?) -> Void)? = nil) {
+        if isMock {
+            listTransactions.removeAll { $0.id == id }
+            completion?(nil)
+            return
+        }
+        transactionListManager.removeTransaction(id: id) { error in
+            if let error {
+                self.errorMessage = error.localizedDescription
+            }
+            completion?(error)
+        }
+    }
+
+    /// Turns purchases logged from Siri/Shortcuts into "reflect later" entries.
+    /// Each one is removed from the queue only after it was saved.
+    func flushQuickLogQueue() {
+        guard !MockData.isEnabled else { return }
+        for purchase in QuickLogQueue.all() {
+            if listTransactions.contains(where: { $0.id == purchase.id }) {
+                QuickLogQueue.remove(id: purchase.id)
+                continue
+            }
+            transactionListManager.addTransaction(transaction: QuickLogQueue.makeTransaction(purchase)) { error in
+                let nsError = error as NSError?
+                if error == nil || nsError?.code == 409 {
+                    QuickLogQueue.remove(id: purchase.id)
+                }
+            }
         }
     }
 
@@ -134,7 +167,15 @@ class HomeInteractor: ObservableObject {
         }
     }
 
+    private var isMock: Bool { MockData.isEnabled }
+
     func updateTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
+        if isMock {
+            if let i = listTransactions.firstIndex(where: { $0.id == transaction.id }) { listTransactions[i] = transaction }
+            listTransactions.sort { $0.date > $1.date }
+            completion?(nil)
+            return
+        }
         transactionListManager.updateTransaction(transaction: transaction) { error in
             if let error {
                 self.errorMessage = error.localizedDescription
@@ -144,6 +185,11 @@ class HomeInteractor: ObservableObject {
     }
 
     func updateEnvelope(envelope: Envelope, completion: ((Error?) -> Void)? = nil) {
+        if isMock {
+            if let i = listEnvelopes.firstIndex(where: { $0.id == envelope.id }) { listEnvelopes[i] = envelope }
+            completion?(nil)
+            return
+        }
         envelopeListManager.updateEnvelope(envelope: envelope) { error in
             if let error {
                 self.errorMessage = error.localizedDescription
@@ -153,6 +199,12 @@ class HomeInteractor: ObservableObject {
     }
 
     func addTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
+        if isMock {
+            listTransactions.append(transaction)
+            listTransactions.sort { $0.date > $1.date }
+            completion?(nil)
+            return
+        }
         transactionListManager.addTransaction(transaction: transaction) { error in
             if let error {
                 self.errorMessage = error.localizedDescription
@@ -162,6 +214,11 @@ class HomeInteractor: ObservableObject {
     }
 
     func addEnvelope(envelope: Envelope, completion: ((Error?) -> Void)? = nil) {
+        if isMock {
+            listEnvelopes.insert(envelope, at: 0)
+            completion?(nil)
+            return
+        }
         envelopeListManager.addEnvelope(envelope: envelope) { error in
             if let error {
                 self.errorMessage = error.localizedDescription
@@ -171,7 +228,8 @@ class HomeInteractor: ObservableObject {
     }
 
     func getEnvelopeNameById(id: String) -> String {
-        envelopeListManager.getEnvelopeNameById(id: id)
+        guard !id.isEmpty else { return String(localized: "No envelope") }
+        return listEnvelopes.first(where: { $0.id == id })?.name ?? String(localized: "Deleted envelope")
     }
 
     func spent(forEnvelopeId id: String, period: EntryPeriod = .month(Date())) -> Decimal {
@@ -233,6 +291,9 @@ class HomeInteractor: ObservableObject {
                             self.categoryMappings = []
                             self.rulesListManager.clearLocalState()
                             DailyWidgetDataStore.clear()
+                            QuickLogQueue.clear()
+                            HabitStore.shared.clear()
+                            ReminderManager.shared.disable()
                         }
                         completion(error)
                     }

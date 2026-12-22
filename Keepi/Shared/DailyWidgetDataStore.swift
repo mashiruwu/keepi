@@ -23,12 +23,14 @@ enum DailyWidgetDataStore {
     private static let pendingReflectionCountKey = "dailyWidget.pendingReflectionCount"
     private static let entriesKey = "dailyWidget.entries"
     private static let updatedAtKey = "dailyWidget.updatedAt"
+    private static let streakKey = "dailyWidget.streak"
+    private static let weekKey = "dailyWidget.week"
 
     private static var sharedDefaults: UserDefaults {
         UserDefaults(suiteName: appGroupIdentifier) ?? .standard
     }
 
-    static func save(trades: [TransactionModel], calendar: Calendar = .current) {
+    static func save(trades: [TransactionModel], streak: Int = 0, week: [Bool] = [], calendar: Calendar = .current) {
         let todayTrades = trades
             .filter { calendar.isDateInToday($0.date) }
             .sorted { $0.date > $1.date }
@@ -39,13 +41,15 @@ enum DailyWidgetDataStore {
 
         sharedDefaults.set(NSDecimalNumber(decimal: totalSpent).doubleValue, forKey: totalSpentKey)
         sharedDefaults.set(todayTrades.count, forKey: entryCountKey)
-        sharedDefaults.set(trades.filter { !$0.reflectionCompleted }.count, forKey: pendingReflectionCountKey)
+        sharedDefaults.set(trades.filter { $0.type == .expense && !$0.reflectionCompleted }.count, forKey: pendingReflectionCountKey)
         sharedDefaults.set(try? JSONEncoder().encode(entries), forKey: entriesKey)
+        sharedDefaults.set(streak, forKey: streakKey)
+        sharedDefaults.set(week, forKey: weekKey)
         sharedDefaults.set(Date(), forKey: updatedAtKey)
     }
 
     static func clear() {
-        [totalSpentKey, entryCountKey, pendingReflectionCountKey, entriesKey, updatedAtKey].forEach {
+        [totalSpentKey, entryCountKey, pendingReflectionCountKey, entriesKey, updatedAtKey, streakKey, weekKey].forEach {
             sharedDefaults.removeObject(forKey: $0)
         }
     }

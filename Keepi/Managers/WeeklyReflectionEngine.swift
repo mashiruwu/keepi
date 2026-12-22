@@ -51,7 +51,7 @@ class WeeklyReflectionEngine {
         let envelopeBreakdown = envelopeMap.map { key, value in
             EnvelopeSummary(
                 envelopeID: key,
-                envelopeName: envelopes.first(where: { $0.id == key })?.name ?? "Unknown",
+                envelopeName: envelopes.first(where: { $0.id == key })?.name ?? String(localized: "No envelope"),
                 amount: value.amount,
                 transactionCount: value.count
             )

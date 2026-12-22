@@ -81,7 +81,7 @@ class EmotionalAnalyticsEngine {
         let topEnvelopesMatrix = topEnvelopes.map { kv in
             EnvelopeFeelingMatrix(
                 envelopeId: kv.key,
-                envelopeName: envelopes.first(where: { $0.id == kv.key })?.name ?? "Unknown",
+                envelopeName: envelopes.first(where: { $0.id == kv.key })?.name ?? String(localized: "No envelope"),
                 feelingCounts: envelopeFeelingMap[kv.key] ?? [:]
             )
         }
@@ -100,8 +100,8 @@ class EmotionalAnalyticsEngine {
             let currentMonthName = calendar.monthSymbols[calendar.component(.month, from: startOfCurrentMonth) - 1]
             
             // We'll track feeling == 3 (Regret)
-            let regretCurrent = reflectedTransactions.filter { $0.feeling == 3 && $0.date >= startOfCurrentMonth }.count
-            let regretPrevious = reflectedTransactions.filter { $0.feeling == 3 && $0.date >= startOfPreviousMonth && $0.date <= endOfPreviousMonth }.count
+            let regretCurrent = reflectedTransactions.filter { $0.isRegretted && $0.date >= startOfCurrentMonth }.count
+            let regretPrevious = reflectedTransactions.filter { $0.isRegretted && $0.date >= startOfPreviousMonth && $0.date <= endOfPreviousMonth }.count
             
             if regretCurrent > 0 || regretPrevious > 0 {
                 monthlyTrends.append(MonthlyFeelingTrend(

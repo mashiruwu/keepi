@@ -25,11 +25,11 @@ struct HighImpulseEnvelopeRule: ReflectionRule {
         let percentage = Double(topEnvelope.value) / Double(impulsiveEntries.count)
         guard percentage > 0.4, topEnvelope.value >= 2 else { return nil }
         
-        let envelopeName = context.envelopes.first(where: { $0.id == topEnvelope.key })?.name ?? "Unknown Envelope"
-        
+        let envelopeName = context.envelopes.first(where: { $0.id == topEnvelope.key })?.name ?? String(localized: "No envelope")
+
         return ReflectionObservation(
-            text: "You marked \(impulsiveEntries.count) purchases as impulsive. \(topEnvelope.value) of them were in \(envelopeName).",
-            highlight: "Impulsive Pattern"
+            text: String(localized: "You marked \(impulsiveEntries.count) purchases as impulsive. \(topEnvelope.value) of them were in \(envelopeName)."),
+            highlight: String(localized: "Impulse pattern")
         )
     }
 }
@@ -37,8 +37,7 @@ struct HighImpulseEnvelopeRule: ReflectionRule {
 // "Most purchases you marked as 'regret' were made in Shopping."
 struct MostRegrettedEnvelopeRule: ReflectionRule {
     func evaluate(entries: [TransactionModel], context: ReflectionContext) -> ReflectionObservation? {
-        // Assuming feeling 3 corresponds to 'Regret' / Bad
-        let regretEntries = entries.filter { $0.feeling == 3 }
+        let regretEntries = entries.filter(\.isRegretted)
         guard regretEntries.count >= 2 else { return nil }
         
         var envelopeCounts: [String: Int] = [:]
@@ -51,11 +50,11 @@ struct MostRegrettedEnvelopeRule: ReflectionRule {
         let percentage = Double(topEnvelope.value) / Double(regretEntries.count)
         guard percentage >= 0.5 else { return nil }
         
-        let envelopeName = context.envelopes.first(where: { $0.id == topEnvelope.key })?.name ?? "Unknown Envelope"
-        
+        let envelopeName = context.envelopes.first(where: { $0.id == topEnvelope.key })?.name ?? String(localized: "No envelope")
+
         return ReflectionObservation(
-            text: "Most purchases you marked as 'regret' were made in \(envelopeName).",
-            highlight: "Regret Pattern"
+            text: String(localized: "Most purchases you regretted were in \(envelopeName)."),
+            highlight: String(localized: "Regret pattern")
         )
     }
 }
@@ -66,8 +65,8 @@ struct UnreviewedCountRule: ReflectionRule {
     func evaluate(entries: [TransactionModel], context: ReflectionContext) -> ReflectionObservation? {
         guard unreviewedCount > 0 else { return nil }
         return ReflectionObservation(
-            text: "You have \(unreviewedCount) unreviewed imported transactions.",
-            highlight: "Unreviewed Imports"
+            text: String(localized: "You have \(unreviewedCount) imported purchases waiting for review."),
+            highlight: String(localized: "Imports")
         )
     }
 }

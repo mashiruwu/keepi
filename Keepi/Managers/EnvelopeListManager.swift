@@ -67,7 +67,7 @@ class EnvelopeListManager {
                 return
             }
 
-            guard let snapshot else { return }
+            guard let snapshot else { completion?(nil); return }
 
             self.listaEnvelope = snapshot.documents.compactMap { document in
                 Self.makeEnvelope(from: document)

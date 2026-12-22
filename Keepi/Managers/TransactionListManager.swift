@@ -50,6 +50,22 @@ class TransactionListManager {
         }
     }
 
+    func removeTransaction(id: String, completion: ((Error?) -> Void)? = nil) {
+        guard let userID = Auth.auth().currentUser?.uid else {
+            completion?(Self.error(code: 401, message: String(localized: "Cannot delete an entry without an authenticated user.")))
+            return
+        }
+        Firestore.firestore().collection("Users").document(userID).collection("Trades").document(id).delete { error in
+            if let error {
+                completion?(error)
+                return
+            }
+            self.lista.removeAll { $0.id == id }
+            self.subject.send(self.lista)
+            completion?(nil)
+        }
+    }
+
     static func date2string(date: Date, dateFormat: String = "yyyyMMddHHmmss") -> String {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = dateFormat
@@ -71,7 +87,7 @@ class TransactionListManager {
                 return
             }
 
-            guard let snapshot else { return }
+            guard let snapshot else { completion?(nil); return }
 
             self.lista = snapshot.documents.compactMap { document in
                 Self.makeTransaction(from: document)

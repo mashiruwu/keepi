@@ -1,86 +1,127 @@
 {
-  "appPolicies" : {
-    "eula" : "",
-    "policies" : [
+  "appPolicies": {
+    "eula": "",
+    "policies": [
       {
-        "locale" : "en_US",
-        "policyText" : "",
-        "policyURL" : ""
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
       }
     ]
   },
-  "identifier" : "3725D8CD",
-  "nonRenewingSubscriptions" : [
-
-  ],
-  "products" : [
-
-  ],
-  "settings" : {
-    "_applicationInternalID" : "6465792746",
-    "_askToBuyEnabled" : false,
-    "_billingGracePeriodEnabled" : false,
-    "_billingIssuesEnabled" : false,
-    "_developerTeamID" : "JZNPKB7CRS",
-    "_disableDialogs" : false,
-    "_failTransactionsEnabled" : false,
-    "_lastSynchronizedDate" : 807818667.62304795,
-    "_locale" : "en_US",
-    "_renewalBillingIssuesEnabled" : false,
-    "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ],
-    "_timeRate" : 0
-  },
-  "subscriptionGroups" : [
+  "identifier": "3725D8CD",
+  "nonRenewingSubscriptions": [],
+  "products": [
     {
-      "id" : "22294292",
-      "localizations" : [
-
-      ],
-      "name" : "premium",
-      "subscriptions" : [
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "6799189078",
+      "localizations": [
         {
-          "adHocOffers" : [
-
-          ],
-          "billingPlans" : [
+          "description": "Keepi Plus forever, one payment",
+          "displayName": "Keepi Plus Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "keepiPlusLifetime",
+      "referenceName": "keepiPlusLifetime",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "6465792746",
+    "_askToBuyEnabled": false,
+    "_billingGracePeriodEnabled": false,
+    "_billingIssuesEnabled": false,
+    "_developerTeamID": "JZNPKB7CRS",
+    "_disableDialogs": false,
+    "_failTransactionsEnabled": false,
+    "_lastSynchronizedDate": 807818667.623048,
+    "_locale": "en_US",
+    "_renewalBillingIssuesEnabled": false,
+    "_storefront": "USA",
+    "_storeKitErrors": [],
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [
+    {
+      "id": "22294292",
+      "localizations": [],
+      "name": "premium",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "billingPlans": [
             {
-              "billingPlanType" : "BILLED_UPFRONT",
-              "commitmentDisplayPrice" : "5.99",
-              "displayPrice" : "5.99",
-              "internalID" : "6799189076_BILLED_UPFRONT",
-              "isEnabled" : true
+              "billingPlanType": "BILLED_UPFRONT",
+              "commitmentDisplayPrice": "24.99",
+              "displayPrice": "24.99",
+              "internalID": "6799189077_BILLED_UPFRONT",
+              "isEnabled": true
             }
           ],
-          "codeOffers" : [
-
+          "codeOffers": [],
+          "displayPrice": "24.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6799189077",
+          "introductoryOffers": [
+            {
+              "internalID": "7D-TRIAL",
+              "paymentMode": "free",
+              "subscriptionPeriod": "P1W"
+            }
           ],
-          "displayPrice" : "5.99",
-          "familyShareable" : false,
-          "groupNumber" : 1,
-          "internalID" : "6799189076",
-          "introductoryOffers" : [
-
+          "localizations": [
+            {
+              "description": "All insights, weekly review and imports",
+              "displayName": "Keepi Plus Yearly",
+              "locale": "en_US"
+            }
           ],
-          "localizations" : [
-
+          "productID": "keepiPlusYearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "keepiPlusYearly",
+          "subscriptionGroupID": "22294292",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "billingPlans": [
+            {
+              "billingPlanType": "BILLED_UPFRONT",
+              "commitmentDisplayPrice": "3.99",
+              "displayPrice": "3.99",
+              "internalID": "6799189076_BILLED_UPFRONT",
+              "isEnabled": true
+            }
           ],
-          "productID" : "premiumMonthly",
-          "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "premiumMonthly",
-          "subscriptionGroupID" : "22294292",
-          "type" : "RecurringSubscription",
-          "winbackOffers" : [
-
-          ]
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6799189076",
+          "introductoryOffers": [],
+          "localizations": [
+            {
+              "description": "All insights, weekly review and imports",
+              "displayName": "Keepi Plus Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "premiumMonthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "premiumMonthly",
+          "subscriptionGroupID": "22294292",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
         }
       ]
     }
   ],
-  "version" : {
-    "major" : 5,
-    "minor" : 0
+  "version": {
+    "major": 5,
+    "minor": 0
   }
 }
