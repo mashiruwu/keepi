@@ -1,36 +1,36 @@
-//
-//  ContentView.swift
-//  Keepi
-//
-//  Created by Diego Henrick on 25/08/23.
-//
-
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("notFirstTime") var notFirstTime: Bool = false
+    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @AppStorage("notFirstTime") private var notFirstTime = false
+    @AppStorage("hasSeenOnboardingPaywall") private var hasSeenOnboardingPaywall = false
+    @State private var showOnboardingPaywall = false
+
+    private var args: [String] { MockData.launchArguments }
 
     var body: some View {
-        if !notFirstTime {
-            OnboardingTabView(notFirstTime: $notFirstTime)
-        } else {
-            MainTabView()
-                .navigationBarBackButtonHidden(true)
-                .preferredColorScheme(.light)
+        Group {
+            if args.contains("-onboarding") || (!notFirstTime && !args.contains("-mockData")) {
+                OnboardingTabView(notFirstTime: $notFirstTime)
+                    .transition(.opacity)
+            } else if args.contains("-paywall") {
+                PaywallView()
+            } else {
+                MainTabView()
+                    .transition(.opacity)
+            }
         }
-    }
-}
-
-public func saveIsFirstTime(_ notFirstTime: Bool) {
-    UserDefaults.standard.set(notFirstTime, forKey: "notFirstTime")
-}
-
-func loadIsFirstTime() -> Bool {
-    return UserDefaults.standard.bool(forKey: "notFirstTime")
-}
-
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
+        .animation(KMotion.standard, value: notFirstTime)
+        .onChange(of: notFirstTime) { completedOnboarding in
+            guard completedOnboarding, !hasSeenOnboardingPaywall else { return }
+            hasSeenOnboardingPaywall = true
+            if !premiumManager.hasPremium {
+                // Let the app appear first, then offer Plus once. Always dismissible.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showOnboardingPaywall = true }
+            }
+        }
+        .sheet(isPresented: $showOnboardingPaywall) {
+            PaywallView()
+        }
     }
 }

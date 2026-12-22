@@ -40,20 +40,36 @@ struct CRUDValidationTests {
         #expect(CRUDValidation.envelopeId(from: "   ") == nil)
     }
 
+    @Test func envelopeIdIsAlwaysAValidFirestoreDocumentId() {
+        #expect(CRUDValidation.envelopeId(from: "Food/Drinks") == "Food-Drinks")
+        #expect(CRUDValidation.envelopeId(from: ".") == nil)
+        #expect(CRUDValidation.envelopeId(from: "..") == nil)
+        #expect(CRUDValidation.envelopeId(from: "__fun__") == "fun")
+    }
+
+    @Test func streakIgnoresImportedAndFutureEntries() {
+        let now = Date()
+        let typed = TransactionModel(id: "1", name: "Tea", value: 3, date: now.addingTimeInterval(-60))
+        let imported = TransactionModel(id: "2", name: "Old", value: 9, date: now.addingTimeInterval(-86_400 * 3),
+                                        importMetadata: ImportMetadata(sourceType: "csv", sourceFingerprint: "f", originalTitle: "Old", importedAt: now))
+        let future = TransactionModel(id: "3", name: "Later", value: 5, date: now.addingTimeInterval(86_400 * 2))
+        #expect(HabitEngine.activityDates([typed, imported, future], now: now).count == 1)
+    }
+
     @Test func cannotDeleteEnvelopeWithExistingTrades() {
-        let trade = TradeModel(id: "1", name: "Tea", value: 10, tag: [], envelopeId: "food")
+        let trade = TransactionModel(id: "1", name: "Tea", value: 10, envelopeId: "food")
         #expect(CRUDValidation.canDeleteEnvelope(envelopeId: "food", trades: [trade]) == false)
         #expect(CRUDValidation.canDeleteEnvelope(envelopeId: "travel", trades: [trade]) == true)
     }
 
     @Test func entriesWithoutEnvelopeDoNotBlockEnvelopeDeletion() {
-        let trade = TradeModel(id: "1", name: "Tea", value: 10, tag: [], envelopeId: "")
+        let trade = TransactionModel(id: "1", name: "Tea", value: 10, envelopeId: "")
         #expect(CRUDValidation.canDeleteEnvelope(envelopeId: "food", trades: [trade]) == true)
     }
 
     @Test func tradeDataPreservesEmptyEnvelopeId() {
-        let trade = TradeModel(id: "1", name: "Tea", value: 10, tag: [], envelopeId: "")
-        let data = TradeListManager.makeTradeData(from: trade)
+        let trade = TransactionModel(id: "1", name: "Tea", value: 10, envelopeId: "")
+        let data = TransactionListManager.makeTransactionData(from: trade)
         #expect(data["envelopeId"] as? String == "")
     }
 

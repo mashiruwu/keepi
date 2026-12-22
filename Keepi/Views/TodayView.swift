@@ -1,302 +1,351 @@
 import SwiftUI
 
 struct TodayView: View {
-    @EnvironmentObject var interactor: HomeInteractor
+    @EnvironmentObject private var interactor: HomeInteractor
+    @EnvironmentObject private var premiumManager: StoreKitPremiumManager
+    @ObservedObject private var draftManager = DraftManager.shared
+    @ObservedObject private var habits = HabitStore.shared
+    @AppStorage("didDismissCSVImportDiscovery") private var didDismissImportCard = false
 
-    @State private var showNewTrade = false
-    @State private var showEditTrade = false
-    @State private var selectedTrade = 0
+    @Binding var selectedTab: MainTab
+    let addEntryRequest: UUID
+
+    @State private var showNewEntry = false
+    @State private var editingEntry: TransactionModel?
     @State private var showSettings = false
+    @State private var showPaywall = false
+    @State private var showWeekly = false
+    @State private var toast: LocalizedStringKey?
+    @State private var spentShown: Double = 0
 
     private var todayEntries: [TransactionModel] {
-        interactor.listTransactions
-            .filter { Calendar.current.isDateInToday($0.date) }
-            .sorted { $0.date > $1.date }
+        interactor.listTransactions.filter { Calendar.current.isDateInToday($0.date) }.sorted { $0.date > $1.date }
     }
-
-    private var totalSpentToday: Decimal {
-        todayEntries.reduce(0) { $0 + $1.value }
+    private var spentToday: Decimal { todayEntries.reduce(0) { $0 + $1.spendingAmount } }
+    private var entryDates: [Date] { HabitEngine.activityDates(interactor.listTransactions) }
+    private var streak: Int { HabitEngine.currentStreak(entryDates: entryDates, noSpendDays: habits.noSpendDays) }
+    private var week: [Bool] { HabitEngine.lastSevenDays(entryDates: entryDates, noSpendDays: habits.noSpendDays) }
+    private var pendingCount: Int {
+        interactor.listTransactions.filter { $0.type == .expense && !$0.reflectionCompleted }.count + draftManager.drafts.count
     }
-
-
-    private var morningEntries: [TransactionModel] {
-        entries(for: 5..<12)
+    private var lookBack: TransactionModel? {
+        HabitEngine.lookBackCandidates(interactor.listTransactions, skipped: habits.skippedLookBacks).first
     }
-
-    private var afternoonEntries: [TransactionModel] {
-        entries(for: 12..<18)
-    }
-
-    private var eveningEntries: [TransactionModel] {
-        todayEntries.filter { entry in
-            let hour = Calendar.current.component(.hour, from: entry.date)
-            return hour >= 18 || hour < 5
-        }
+    private var weekly: WeeklyReflection? {
+        WeeklyReflectionEngine.generateReflection(for: interactor.listTransactions, unreviewedDraftsCount: draftManager.drafts.count, envelopes: interactor.listEnvelopes)
     }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                VStack {
-                    ZStack(alignment: .leading) {
-                        Rectangle()
-                            .frame(height: 240)
-                            .foregroundColor(Color("darkGreenKeepi"))
-                            .roundedCorner(16, corners: [.bottomLeft, .bottomRight])
-
-                        HStack(alignment: .top) {
-                            Image("keepi")
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(height: 40)
-
-                            Spacer()
-
-                            Button {
-                                showSettings = true
-                            } label: {
-                                Image(systemName: "gearshape.fill")
-                                    .font(.title3)
-                                    .foregroundColor(Color("darkGreenKeepi"))
-                                    .frame(width: 44, height: 44)
-                                    .background(.white)
-                                    .clipShape(Circle())
-                            }
-                            .accessibilityLabel("Settings")
-
-                            Image("keepiMascote")
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .frame(height: 120)
-                        }
-                        .padding(.horizontal, 16)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: KSpace.l) {
+                    KScreenHeader(title: "Today", subtitle: LocalizedStringKey(Date().formatted(.dateTime.weekday(.wide).day().month(.wide)))) {
+                        KIconButton(systemName: "gearshape.fill", label: "Settings", tint: KColor.labelSecondary) { showSettings = true }
                     }
-
-                    Spacer()
+                    hero
+                    if pendingCount > 0 { pendingCard.kEntrance() }
+                    if let lookBack { LookBackCard(entry: lookBack, envelopeName: interactor.getEnvelopeNameById(id: lookBack.envelopeId)).kEntrance(delay: 0.04) }
+                    if weekly != nil { weeklyCard.kEntrance(delay: 0.08) }
+                    if interactor.listTransactions.count < 5 && !didDismissImportCard && !interactor.isLoading { importCard }
+                    entriesSection
                 }
-                .ignoresSafeArea()
-
-                VStack(spacing: 24) {
-                    Spacer()
-                        .frame(height: 46)
-
-                    todaySummaryCard
-
-                    VStack(spacing: 16) {
-                        HStack {
-                            Text("Today's entries")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-
-                            Spacer()
-
-                            Button {
-                                showNewTrade.toggle()
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "plus.app.fill")
-                                        .font(.title)
-                                        .foregroundColor(Color("lightGreenKeepi"))
-
-                                    Text("New Entry")
-                                        .font(.headline)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(Color("darkGreenKeepi"))
-                                .cornerRadius(16)
-                            }
-                        }
-
-                        ScrollView(showsIndicators: false) {
-                            VStack(spacing: 16) {
-                                if todayEntries.isEmpty {
-                                    emptyTodayState
-                                } else {
-                                    timelineSection(title: "Morning", entries: morningEntries)
-                                    timelineSection(title: "Afternoon", entries: afternoonEntries)
-                                    timelineSection(title: "Evening", entries: eveningEntries)
-                                }
-                            }
-                            .padding(.bottom, 24)
-                        }
-                    }
-                }
-                .padding(16)
+                .padding(.horizontal, KSpace.screen)
+                .padding(.bottom, KSpace.section)
+                .kReadableWidth()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color("lightGrayKeepi"))
-            .navigationBarHidden(true)
-            .sheet(isPresented: $showNewTrade) {
-                NewTransactionView(showNewTrade: $showNewTrade, interactor: interactor)
-                    .presentationDetents([.fraction(0.9)])
-                    .interactiveDismissDisabled()
-            }
-            .sheet(isPresented: $showEditTrade) {
-                if interactor.listTransactions.indices.contains(selectedTrade) {
-                    EditTransactionView(
-                        showEditTransaction: $showEditTrade,
-                        index: selectedTrade,
-                        trade: $interactor.listTransactions[selectedTrade],
-                        selectedIndex: $selectedTrade
-                    )
-                    .environmentObject(interactor)
-                    .presentationDetents([.fraction(0.9)])
-                    .interactiveDismissDisabled()
-                }
-            }
-            .sheet(isPresented: $showSettings) {
-                SettingsView()
-                    .environmentObject(interactor)
+            .refreshable { interactor.loadData() }
+            .kScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .bottom) { toastView }
+            .navigationDestination(isPresented: $showWeekly) {
+                if let weekly { WeeklyReflectionView(reflection: weekly) }
             }
         }
+        .sheet(isPresented: $showNewEntry) {
+            EntryEditorView(onSaved: entrySaved).environmentObject(interactor)
+        }
+        .sheet(item: $editingEntry) { entry in
+            EntryEditorView(existing: entry).environmentObject(interactor)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView().environmentObject(interactor)
+        }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .onChange(of: addEntryRequest) { _ in showNewEntry = true }
+        .onAppear { animateSpent() }
+        .onChange(of: spentToday) { _ in animateSpent() }
     }
 
-    private var todaySummaryCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
+    // MARK: Hero
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: KSpace.m) {
+            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Today")
-                        .font(.body)
-                        .fontWeight(.bold)
-                        .foregroundColor(Color(.gray))
-
-                    Text(TransactionListManager.date2string(date: Date(), dateFormat: "dd MMM"))
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundColor(Color("blackKeepi"))
+                    Text("Spent today").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
+                    CountUpText(value: spentShown) { KeepiFormat.currency(Decimal($0)) }
+                        .font(KFont.amountHero)
+                        .foregroundStyle(KColor.label)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityLabel(KeepiFormat.currency(spentToday))
+                    Text(entriesCountText).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
                 }
-
-                Spacer()
-
-                Image(systemName: "sun.max.fill")
-                    .font(.title2)
-                    .foregroundColor(Color("darkGreenKeepi"))
-                    .frame(width: 44, height: 44)
-                    .background(Color("lightGrayKeepi"))
-                    .clipShape(Circle())
+                Spacer(minLength: KSpace.xs)
+                VStack(spacing: 2) {
+                    StreakFlame(lit: streak > 0).frame(width: 30, height: 38)
+                    Text("\(streak)").font(KFont.title3).foregroundStyle(KColor.label).monospacedDigit()
+                    Text(streak == 1 ? "day" : "days").font(KFont.caption).foregroundStyle(KColor.labelSecondary)
+                }
+                .padding(.horizontal, KSpace.s)
+                .padding(.vertical, KSpace.xs)
+                .background(KColor.surfaceSecondary, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Streak: \(streak) days"))
             }
 
-            HStack(spacing: 12) {
-                summaryMetric(title: "Spent today", value: KeepiFormat.currency(totalSpentToday))
-                summaryMetric(title: "Entries", value: "\(todayEntries.count)")
+            VStack(alignment: .leading, spacing: 6) {
+                WeekTrail(days: week)
+                Text(streakMessage).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Button { showNewEntry = true } label: {
+                Label("Log a purchase", systemImage: "plus")
+            }
+            .buttonStyle(.kPrimary)
+
+            if todayEntries.isEmpty {
+                Button {
+                    KHaptics.tap()
+                    let wasOn = habits.isNoSpend()
+                    habits.toggleNoSpend()
+                    if !wasOn { showToast("No-spend day saved. Nice!") }
+                } label: {
+                    Label(habits.isNoSpend() ? "No-spend day ✓" : "Mark a no-spend day", systemImage: habits.isNoSpend() ? "checkmark.circle.fill" : "leaf")
+                }
+                .buttonStyle(.kSecondary)
+                .accessibilityHint("Keeps your streak on days you didn't spend")
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(16)
-        .background(.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.08), radius: 8, y: 4)
+        .kCard(padding: KSpace.l)
     }
 
-    private var emptyTodayState: some View {
-        VStack(spacing: 12) {
-            Image("keepiTrocas")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(height: 160)
+    private var entriesCountText: String {
+        todayEntries.count == 1 ? String(localized: "1 entry") : String(localized: "\(todayEntries.count) entries")
+    }
 
-            Text("No entries today")
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
+    private var streakMessage: LocalizedStringKey {
+        if habits.isNoSpend() { return "A no-spend day counts. Enjoy it." }
+        if !todayEntries.isEmpty { return streak > 1 ? "You showed up today. Keep the trail going." : "Nice start — come back tomorrow to build a streak." }
+        if streak > 0 { return "Log today or mark a no-spend day to keep your trail." }
+        return "Log a purchase or mark a no-spend day to start a trail."
+    }
 
-            Text("Add one now, then decide whether to reflect right away or later.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundColor(Color(.systemGray))
+    // MARK: Cards
 
+    private var pendingCard: some View {
+        HStack(spacing: KSpace.s) {
+            ZStack {
+                Circle().fill(KTint.lavender)
+                FeelingFace(kind: .okay, muted: true).padding(10)
+            }
+            .frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pendingCount == 1 ? String(localized: "1 purchase to reflect on") : String(localized: "\(pendingCount) purchases to reflect on"))
+                    .font(KFont.headline).foregroundStyle(KColor.label)
+                Text("How did they feel? Takes a few seconds each.").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+            }
+            Spacer(minLength: 0)
+            Button("Reflect") { selectedTab = .reflect }.buttonStyle(.kPill)
+        }
+        .kCard()
+    }
+
+    private var weeklyCard: some View {
+        Button {
+            if premiumManager.canUse(.weeklyReflection) { showWeekly = true } else { showPaywall = true }
+        } label: {
+            HStack(spacing: KSpace.s) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(KColor.label.opacity(0.8))
+                    .frame(width: 48, height: 48)
+                    .background(KTint.softButter, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your week in review is ready").font(KFont.headline).foregroundStyle(KColor.label)
+                    if premiumManager.canUse(.weeklyReflection) {
+                        Text("See what stood out last week").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                    } else {
+                        Label("Keepi Plus", systemImage: "lock.fill").font(KFont.footnote.weight(.semibold)).foregroundStyle(KColor.primary)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(KColor.labelTertiary).accessibilityHidden(true)
+            }
+            .kCard()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var importCard: some View {
+        HStack(alignment: .top, spacing: KSpace.s) {
+            CSVImportLauncherButton {
+                HStack(spacing: KSpace.s) {
+                    Image(systemName: "arrow.down.doc.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(KColor.label.opacity(0.8))
+                        .frame(width: 48, height: 48)
+                        .background(KTint.mint, in: RoundedRectangle(cornerRadius: KRadius.tile, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bring in past spending").font(KFont.headline).foregroundStyle(KColor.label)
+                        Text("Import a CSV from your bank, then reflect at your own pace.").font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             Button {
-                showNewTrade = true
+                KMotion.perform { didDismissImportCard = true }
             } label: {
-                Text("Add today's first entry")
-                    .font(.headline)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Color("darkGreenKeepi"))
-                    .cornerRadius(16)
+                Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(KColor.labelTertiary)
+                    .frame(width: 32, height: 32)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss import suggestion")
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .kCard()
     }
 
-    private func summaryMetric(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.footnote)
-                .foregroundColor(Color(.systemGray))
+    // MARK: Entries
 
-            Text(value)
-                .font(.headline)
-                .fontWeight(.bold)
-                .foregroundColor(Color("blackKeepi"))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color("lightGrayKeepi"))
-        .cornerRadius(12)
-    }
-
-    @ViewBuilder
-    private func timelineSection(title: String, entries: [TransactionModel]) -> some View {
-        if !entries.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title)
-                    .font(.body)
-                    .fontWeight(.bold)
-                    .foregroundColor(Color(.gray))
-
-                ForEach(entries) { entry in
-                    Button {
-                        openEdit(for: entry)
-                    } label: {
-                        TransactionCardComponent(
-                            date: entry.date,
-                            name: entry.name,
-                            value: entry.value,
-                            envelopeName: interactor.getEnvelopeNameById(id: entry.envelopeId),
-                            feeling: entry.feeling,
-                            journalEntry: entry.journalEntry
-                        )
+    @ViewBuilder private var entriesSection: some View {
+        KSectionHeader(title: "Today's entries")
+        if interactor.isLoading && interactor.listTransactions.isEmpty {
+            KStateView(kind: .loading, title: "Opening your journal…")
+        } else if interactor.loadFailed && interactor.listTransactions.isEmpty {
+            KStateView(kind: .error, title: "Couldn't load your journal", message: "Check your connection and try again.", actionTitle: "Try again") {
+                interactor.loadData()
+            }
+        } else if todayEntries.isEmpty {
+            KStateView(kind: .empty(.emptyJournal), title: "Nothing logged today", message: "Every entry is a tiny note to future you.", actionTitle: "Log a purchase") {
+                showNewEntry = true
+            }
+        } else {
+            LazyVStack(spacing: KSpace.xs) {
+                ForEach(Array(todayEntries.enumerated()), id: \.element.id) { index, entry in
+                    Button { editingEntry = entry } label: {
+                        EntryRow(entry: entry, envelopeName: interactor.getEnvelopeNameById(id: entry.envelopeId))
                     }
                     .buttonStyle(.plain)
+                    .kEntrance(delay: min(Double(index) * 0.03, 0.2))
                 }
             }
         }
     }
 
-    private func entries(for range: Range<Int>) -> [TransactionModel] {
-        todayEntries.filter { entry in
-            let hour = Calendar.current.component(.hour, from: entry.date)
-            return range.contains(hour)
+    // MARK: Toast
+
+    @ViewBuilder private var toastView: some View {
+        if let toast {
+            HStack(spacing: KSpace.xs) {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(KColor.success)
+                Text(toast).font(KFont.subheadlineBold).foregroundStyle(KColor.label)
+            }
+            .padding(.horizontal, KSpace.m)
+            .padding(.vertical, KSpace.s)
+            .background(KColor.surface, in: Capsule())
+            .kElevation()
+            .padding(.bottom, KSpace.m)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .allowsHitTesting(false)
+            .accessibilityAddTraits(.updatesFrequently)
         }
     }
 
-    private func mostFrequentValue<Value: Hashable>(_ values: [Value]) -> Value? {
-        Dictionary(grouping: values) { $0 }
-            .max { lhs, rhs in lhs.value.count < rhs.value.count }?
-            .key
+    private func showToast(_ text: LocalizedStringKey) {
+        KMotion.perform(KMotion.spring) { toast = text }
+        UIAccessibility.post(notification: .announcement, argument: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            KMotion.perform { toast = nil }
+        }
     }
 
-    private func openEdit(for entry: TransactionModel) {
-        guard let index = interactor.listTransactions.firstIndex(where: { $0.id == entry.id }) else {
-            return
+    private func entrySaved(_ entry: TransactionModel) {
+        if entry.type == .expense, Calendar.current.isDateInToday(entry.date), habits.isNoSpend() { habits.toggleNoSpend() }
+        let newStreak = HabitEngine.currentStreak(entryDates: HabitEngine.activityDates(interactor.listTransactions + [entry]), noSpendDays: habits.noSpendDays)
+        if entry.type == .expense && !entry.reflectionCompleted {
+            showToast("Saved — it's waiting in Reflect")
+        } else if newStreak > 1 {
+            showToast(LocalizedStringKey(String(localized: "Saved · \(newStreak)-day streak")))
+        } else {
+            showToast("Saved")
         }
+    }
 
-        selectedTrade = index
-        showEditTrade = true
+    private func animateSpent() {
+        let target = NSDecimalNumber(decimal: spentToday).doubleValue
+        if KMotion.reduceMotion { spentShown = target; return }
+        withAnimation(.easeOut(duration: 0.75)) { spentShown = target }
     }
 }
 
-struct TodayView_Previews: PreviewProvider {
-    static var previews: some View {
-        TodayView()
-            .environmentObject(HomeInteractor(transactionListManager: TransactionListManager(), envelopeListManager: EnvelopeListManager()))
+/// "Still worth it?" — re-rate a purchase from a few days ago.
+struct LookBackCard: View {
+    @EnvironmentObject private var interactor: HomeInteractor
+    @ObservedObject var entry: TransactionModel
+    let envelopeName: String
+    @State private var answered: Bool?
+
+    private var daysAgo: Int {
+        Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: entry.date), to: Calendar.current.startOfDay(for: Date())).day ?? 0
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KSpace.s) {
+            HStack(spacing: KSpace.xs) {
+                Image(systemName: "clock.arrow.circlepath").foregroundStyle(KColor.primary)
+                Text("Look back").font(KFont.caption).textCase(.uppercase).foregroundStyle(KColor.primary)
+            }
+            .accessibilityHidden(true)
+            HStack(spacing: KSpace.s) {
+                if entry.reflectionCompleted {
+                    FeelingFace(kind: entry.feelingKind).frame(width: 40, height: 40)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Still worth it?").font(KFont.headline).foregroundStyle(KColor.label)
+                    Text(String(localized: "\(entry.name) · \(KeepiFormat.currency(entry.value)) · \(daysAgo) days ago"))
+                        .font(KFont.footnote).foregroundStyle(KColor.labelSecondary).lineLimit(2)
+                }
+            }
+            HStack(spacing: KSpace.xs) {
+                Button { answer(true) } label: { Label("Worth it", systemImage: "hand.thumbsup.fill").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kPillSoft)
+                Button { answer(false) } label: { Label("Would skip", systemImage: "hand.thumbsdown.fill").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kPillSoft)
+                Button { HabitStore.shared.skipLookBack(id: entry.id) } label: {
+                    Text("Skip").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary).frame(minWidth: KSpace.minTap, minHeight: KSpace.minTap)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Skip this look back")
+            }
+            Text("Your later answer shows what you'd really buy again.")
+                .font(KFont.footnote).foregroundStyle(KColor.labelTertiary)
+        }
+        .kCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func answer(_ value: Bool) {
+        KHaptics.success()
+        let updated = TransactionModel(
+            id: entry.id, name: entry.name, value: entry.value, envelopeId: entry.envelopeId,
+            feeling: entry.feeling, date: entry.date, reflectionCompleted: entry.reflectionCompleted,
+            worthIt: value, spendingIntent: entry.spendingIntent, type: entry.type,
+            note: entry.note, journalEntry: entry.journalEntry, importMetadata: entry.importMetadata
+        )
+        interactor.updateTransaction(transaction: updated)
     }
 }

@@ -19,56 +19,20 @@ class TransactionListManager {
 
     func removeTransaction(indexItem: Int, completion: ((Error?) -> Void)? = nil) {
         guard lista.indices.contains(indexItem) else {
-            completion?(Self.error(code: 404, message: "Selected entry no longer exists."))
+            completion?(Self.error(code: 404, message: String(localized: "Selected entry no longer exists.")))
             return
         }
 
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot delete an entry without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot delete an entry without an authenticated user.")))
             return
         }
 
         let transaction = lista[indexItem]
         let transactionRef = db.collection("Users").document(userID).collection("Trades").document(transaction.id)
 
-        db.runTransaction({ dbTransaction, errorPointer in
-            let transactionSnapshot: DocumentSnapshot
-            do {
-                transactionSnapshot = try dbTransaction.getDocument(transactionRef)
-            } catch let error as NSError {
-                errorPointer?.pointee = error
-                return nil
-            }
-
-            guard transactionSnapshot.exists else {
-                errorPointer?.pointee = Self.error(code: 404, message: "Selected entry no longer exists.")
-                return nil
-            }
-
-            let storedEnvelopeId = transactionSnapshot.data()?["envelopeId"] as? String ?? ""
-            let storedValue = FirestoreValueParser.decimalValue(from: transactionSnapshot.data()?["value"])
-
-            if !storedEnvelopeId.isEmpty {
-                let envelopeRef = db.collection("Users").document(userID).collection("Envelopes").document(storedEnvelopeId)
-                let envelopeSnapshot: DocumentSnapshot
-
-                do {
-                    envelopeSnapshot = try dbTransaction.getDocument(envelopeRef)
-                } catch let error as NSError {
-                    errorPointer?.pointee = error
-                    return nil
-                }
-
-                if envelopeSnapshot.exists {
-                    let envelopeBudget = FirestoreValueParser.decimalValue(from: envelopeSnapshot.data()?["budget"])
-                    dbTransaction.updateData(["budget": Money.firestoreNumber(envelopeBudget + storedValue)], forDocument: envelopeRef)
-                }
-            }
-
-            dbTransaction.deleteDocument(transactionRef)
-            return nil
-        }, completion: { _, error in
+        transactionRef.delete { error in
             if let error {
                 print("Error removing trade: \(error.localizedDescription)")
                 completion?(error)
@@ -83,7 +47,23 @@ class TransactionListManager {
             self.sortTradesNewestFirst()
             self.subject.send(self.lista)
             completion?(nil)
-        })
+        }
+    }
+
+    func removeTransaction(id: String, completion: ((Error?) -> Void)? = nil) {
+        guard let userID = Auth.auth().currentUser?.uid else {
+            completion?(Self.error(code: 401, message: String(localized: "Cannot delete an entry without an authenticated user.")))
+            return
+        }
+        Firestore.firestore().collection("Users").document(userID).collection("Trades").document(id).delete { error in
+            if let error {
+                completion?(error)
+                return
+            }
+            self.lista.removeAll { $0.id == id }
+            self.subject.send(self.lista)
+            completion?(nil)
+        }
     }
 
     static func date2string(date: Date, dateFormat: String = "yyyyMMddHHmmss") -> String {
@@ -95,7 +75,7 @@ class TransactionListManager {
     func fetchTransactions(completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot load entries without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot load entries without an authenticated user.")))
             return
         }
 
@@ -107,7 +87,7 @@ class TransactionListManager {
                 return
             }
 
-            guard let snapshot else { return }
+            guard let snapshot else { completion?(nil); return }
 
             self.lista = snapshot.documents.compactMap { document in
                 Self.makeTransaction(from: document)
@@ -121,7 +101,7 @@ class TransactionListManager {
     func addTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: "Cannot add entry without an authenticated user."])
+            let error = NSError(domain: "Keepi", code: 401, userInfo: [NSLocalizedDescriptionKey: String(localized: "Cannot add entry without an authenticated user.")])
             print(error.localizedDescription)
             completion?(error)
             return
@@ -130,131 +110,44 @@ class TransactionListManager {
         let transactionRef = db.collection("Users").document(userID).collection("Trades").document(transaction.id)
         let transactionData = Self.makeTransactionData(from: transaction)
 
-        db.runTransaction({ dbTransaction, errorPointer in
-            let existingTrade: DocumentSnapshot
-            do {
-                existingTrade = try dbTransaction.getDocument(transactionRef)
-            } catch let error as NSError {
-                errorPointer?.pointee = error
-                return nil
-            }
-
-            guard !existingTrade.exists else {
-                errorPointer?.pointee = Self.error(code: 409, message: "This entry was already saved.")
-                return nil
-            }
-
-            if !transaction.envelopeId.isEmpty {
-                let envelopeRef = db.collection("Users").document(userID).collection("Envelopes").document(transaction.envelopeId)
-                let envelopeSnapshot: DocumentSnapshot
-
-                do {
-                    envelopeSnapshot = try dbTransaction.getDocument(envelopeRef)
-                } catch let error as NSError {
-                    errorPointer?.pointee = error
-                    return nil
-                }
-
-                guard envelopeSnapshot.exists else {
-                    errorPointer?.pointee = Self.error(code: 404, message: "Selected envelope does not exist.")
-                    return nil
-                }
-
-                let envelopeBudget = FirestoreValueParser.decimalValue(from: envelopeSnapshot.data()?["budget"])
-                dbTransaction.updateData(["budget": Money.firestoreNumber(envelopeBudget - transaction.value)], forDocument: envelopeRef)
-            }
-
-            dbTransaction.setData(transactionData, forDocument: transactionRef)
-            return nil
-        }, completion: { _, error in
+        transactionRef.getDocument { snapshot, error in
             if let error {
-                print("Error adding trade: \(error.localizedDescription)")
                 completion?(error)
                 return
             }
+            if let snapshot, snapshot.exists {
+                completion?(Self.error(code: 409, message: String(localized: "This entry was already saved.")))
+                return
+            }
+            
+            transactionRef.setData(transactionData) { error in
+                if let error {
+                    print("Error adding trade: \(error.localizedDescription)")
+                    completion?(error)
+                    return
+                }
 
-            self.lista.removeAll { $0.id == transaction.id }
-            self.lista.append(transaction)
-            self.sortTradesNewestFirst()
-            self.subject.send(self.lista)
-            completion?(nil)
-        })
+                self.lista.removeAll { $0.id == transaction.id }
+                self.lista.append(transaction)
+                self.sortTradesNewestFirst()
+                self.subject.send(self.lista)
+                completion?(nil)
+            }
+        }
     }
 
     func updateTransaction(transaction: TransactionModel, completion: ((Error?) -> Void)? = nil) {
         let db = Firestore.firestore()
         guard let userID = Auth.auth().currentUser?.uid else {
-            completion?(Self.error(code: 401, message: "Cannot update an entry without an authenticated user."))
+            completion?(Self.error(code: 401, message: String(localized: "Cannot update an entry without an authenticated user.")))
             return
         }
-
-        let envelopesCollection = db.collection("Users").document(userID).collection("Envelopes")
+        
         let transactionRef = db.collection("Users").document(userID).collection("Trades").document(transaction.id)
-        let transactionData = Self.makeTransactionData(from: transaction)
+        var transactionData = Self.makeTransactionData(from: transaction)
+        transactionData["isPlanned"] = FieldValue.delete() // legacy field; spendingIntent replaces it
 
-        db.runTransaction({ dbTransaction, errorPointer in
-            let transactionSnapshot: DocumentSnapshot
-
-            do {
-                transactionSnapshot = try dbTransaction.getDocument(transactionRef)
-            } catch let error as NSError {
-                errorPointer?.pointee = error
-                return nil
-            }
-
-            guard transactionSnapshot.exists else {
-                errorPointer?.pointee = Self.error(code: 404, message: "Entry does not exist.")
-                return nil
-            }
-
-            let oldEnvelopeId = transactionSnapshot.data()?["envelopeId"] as? String ?? ""
-            let newEnvelopeId = transaction.envelopeId
-            let oldValue = FirestoreValueParser.decimalValue(from: transactionSnapshot.data()?["value"])
-
-            let oldEnvelopeRef = oldEnvelopeId.isEmpty ? nil : envelopesCollection.document(oldEnvelopeId)
-            let newEnvelopeRef = newEnvelopeId.isEmpty ? nil : envelopesCollection.document(newEnvelopeId)
-            var oldEnvelopeSnapshot: DocumentSnapshot?
-            var newEnvelopeSnapshot: DocumentSnapshot?
-
-            do {
-                if let oldEnvelopeRef {
-                    oldEnvelopeSnapshot = try dbTransaction.getDocument(oldEnvelopeRef)
-                }
-                if let newEnvelopeRef, newEnvelopeId != oldEnvelopeId {
-                    newEnvelopeSnapshot = try dbTransaction.getDocument(newEnvelopeRef)
-                } else if newEnvelopeId == oldEnvelopeId {
-                    newEnvelopeSnapshot = oldEnvelopeSnapshot
-                }
-            } catch let error as NSError {
-                errorPointer?.pointee = error
-                return nil
-            }
-
-            if newEnvelopeRef != nil, newEnvelopeSnapshot?.exists != true {
-                errorPointer?.pointee = Self.error(code: 404, message: "Selected envelope does not exist.")
-                return nil
-            }
-
-            if oldEnvelopeId == newEnvelopeId {
-                if let envelopeRef = newEnvelopeRef, let envelopeSnapshot = newEnvelopeSnapshot {
-                    let budget = FirestoreValueParser.decimalValue(from: envelopeSnapshot.data()?["budget"])
-                    dbTransaction.updateData(["budget": Money.firestoreNumber(budget + oldValue - transaction.value)], forDocument: envelopeRef)
-                }
-            } else {
-                if let envelopeRef = oldEnvelopeRef, let envelopeSnapshot = oldEnvelopeSnapshot {
-                    let budget = FirestoreValueParser.decimalValue(from: envelopeSnapshot.data()?["budget"])
-                    dbTransaction.updateData(["budget": Money.firestoreNumber(budget + oldValue)], forDocument: envelopeRef)
-                }
-
-                if let envelopeRef = newEnvelopeRef, let envelopeSnapshot = newEnvelopeSnapshot {
-                    let budget = FirestoreValueParser.decimalValue(from: envelopeSnapshot.data()?["budget"])
-                    dbTransaction.updateData(["budget": Money.firestoreNumber(budget - transaction.value)], forDocument: envelopeRef)
-                }
-            }
-
-            dbTransaction.updateData(transactionData, forDocument: transactionRef)
-            return nil
-        }, completion: { _, error in
+        transactionRef.updateData(transactionData) { error in
             if let error {
                 print("Error updating trade: \(error.localizedDescription)")
                 completion?(error)
@@ -267,7 +160,7 @@ class TransactionListManager {
             self.sortTradesNewestFirst()
             self.subject.send(self.lista)
             completion?(nil)
-        })
+        }
     }
 
     private func sortTradesNewestFirst() {
@@ -284,16 +177,44 @@ class TransactionListManager {
         let envelopeId = data["envelopeId"] as? String ?? ""
         let feeling = data["feeling"] as? Int ?? 0
         
-        // Migration: Default to expense if missing
-        let typeString = data["type"] as? String ?? TransactionType.expense.rawValue
-        let type = TransactionType(rawValue: typeString) ?? .expense
-        
         let date = (data["date"] as? Timestamp)?.dateValue() ?? Date()
         let reflectionCompleted = data["reflectionCompleted"] as? Bool ?? true
         let worthIt = data["worthIt"] as? Bool
-        let isPlanned = data["isPlanned"] as? Bool
+        var finalSpendingIntent: SpendingIntent? = nil
+        if let intentRaw = data["spendingIntent"] as? String, let intent = SpendingIntent(rawValue: intentRaw) {
+            finalSpendingIntent = intent
+        } else if let isPlanned = data["isPlanned"] as? Bool {
+            finalSpendingIntent = isPlanned ? .planned : .impulsive
+        }
+        
+        let typeString = data["type"] as? String ?? "expense"
+        let type = TransactionType(rawValue: typeString) ?? .expense
         let note = data["note"] as? String ?? ""
         let journalEntry = data["journalEntry"] as? String ?? ""
+        // Handle ImportMetadata
+        var importMetadata: ImportMetadata? = nil
+        
+        if let metadataDict = data["importMetadata"] as? [String: Any],
+           let sourceType = metadataDict["sourceType"] as? String,
+           let sourceFingerprint = metadataDict["sourceFingerprint"] as? String,
+           let originalTitle = metadataDict["originalTitle"] as? String,
+           let importedAtTimestamp = metadataDict["importedAt"] as? Timestamp {
+            
+            importMetadata = ImportMetadata(
+                sourceType: sourceType,
+                sourceFingerprint: sourceFingerprint,
+                originalTitle: originalTitle,
+                importedAt: importedAtTimestamp.dateValue()
+            )
+        } else if let legacyFingerprint = data["sourceFingerprint"] as? String {
+            // Auto-migrate legacy fingerprint
+            importMetadata = ImportMetadata(
+                sourceType: "legacy",
+                sourceFingerprint: legacyFingerprint,
+                originalTitle: name,
+                importedAt: date
+            )
+        }
 
         guard !id.isEmpty else { return nil }
         return TransactionModel(
@@ -305,10 +226,11 @@ class TransactionListManager {
             date: date,
             reflectionCompleted: reflectionCompleted,
             worthIt: worthIt,
-            isPlanned: isPlanned,
+            spendingIntent: finalSpendingIntent,
             type: type,
             note: note,
-            journalEntry: journalEntry
+            journalEntry: journalEntry,
+            importMetadata: importMetadata
         )
     }
 
@@ -325,17 +247,25 @@ class TransactionListManager {
             "note": transaction.note,
             "journalEntry": transaction.journalEntry
         ]
-
+        
+        if let importMetadata = transaction.importMetadata {
+            data["importMetadata"] = [
+                "sourceType": importMetadata.sourceType,
+                "sourceFingerprint": importMetadata.sourceFingerprint,
+                "originalTitle": importMetadata.originalTitle,
+                "importedAt": importMetadata.importedAt
+            ]
+        }
         if let worthIt = transaction.worthIt {
             data["worthIt"] = worthIt
         } else {
             data["worthIt"] = NSNull()
         }
         
-        if let isPlanned = transaction.isPlanned {
-            data["isPlanned"] = isPlanned
+        if let spendingIntent = transaction.spendingIntent {
+            data["spendingIntent"] = spendingIntent.rawValue
         } else {
-            data["isPlanned"] = NSNull()
+            data["spendingIntent"] = NSNull()
         }
 
         return data

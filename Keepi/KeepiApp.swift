@@ -1,41 +1,40 @@
-//
-//  KeepiApp.swift
-//  Keepi
-//
-//  Created by Diego Henrick on 25/08/23.
-//
-
 import SwiftUI
 import FirebaseCore
+import UserNotifications
+
+/// Opens the deep link a tapped notification carries (the daily reminder opens "Add").
+final class NotificationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let link = response.notification.request.content.userInfo["deeplink"] as? String,
+              let url = URL(string: link), url.scheme == "keepi" else { return }
+        await MainActor.run { UIApplication.shared.open(url) }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
+    }
+}
 
 @main
 struct KeepiApp: App {
-    @State var splash = 1.0
-    
+    @UIApplicationDelegateAdaptor(NotificationDelegate.self) private var notificationDelegate
+    @StateObject private var premiumManager = StoreKitPremiumManager()
+
     init() {
         FirebaseApp.configure()
+        if ReminderManager.shared.isEnabled { ReminderManager.shared.reschedule() }
     }
-    
+
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                ContentView()
-                    .preferredColorScheme(.light)
-
-                SplashScreenView()
-                    .preferredColorScheme(.light)
-                    .opacity(splash)
-
-            }
-            .animation(.easeInOut, value: splash)
-            .onAppear {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                    withAnimation {
-                        splash = 0.0
-                    }
-                }
-            }
+            ContentView()
+                .environmentObject(premiumManager)
+                .tint(KColor.primary)
         }
-        
     }
 }

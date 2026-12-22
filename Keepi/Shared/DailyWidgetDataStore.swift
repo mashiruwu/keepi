@@ -23,25 +23,35 @@ enum DailyWidgetDataStore {
     private static let pendingReflectionCountKey = "dailyWidget.pendingReflectionCount"
     private static let entriesKey = "dailyWidget.entries"
     private static let updatedAtKey = "dailyWidget.updatedAt"
+    private static let streakKey = "dailyWidget.streak"
+    private static let weekKey = "dailyWidget.week"
 
     private static var sharedDefaults: UserDefaults {
         UserDefaults(suiteName: appGroupIdentifier) ?? .standard
     }
 
-    static func save(trades: [TransactionModel], calendar: Calendar = .current) {
+    static func save(trades: [TransactionModel], streak: Int = 0, week: [Bool] = [], calendar: Calendar = .current) {
         let todayTrades = trades
-            .filter { calendar.isDateInToday($0.date) }
+            .filter { calendar.isDateInToday($0.date) && $0.type == .expense } // "Spent today" lists spending only
             .sorted { $0.date > $1.date }
-        let totalSpent = todayTrades.reduce(Decimal.zero) { $0 + $1.value }
+        let totalSpent = todayTrades.reduce(Decimal.zero) { $0 + $1.spendingAmount }
         let entries = todayTrades.map {
             DailyWidgetEntry(id: $0.id, title: $0.name, value: NSDecimalNumber(decimal: $0.value).doubleValue, date: $0.date)
         }
 
         sharedDefaults.set(NSDecimalNumber(decimal: totalSpent).doubleValue, forKey: totalSpentKey)
         sharedDefaults.set(todayTrades.count, forKey: entryCountKey)
-        sharedDefaults.set(trades.filter { !$0.reflectionCompleted }.count, forKey: pendingReflectionCountKey)
+        sharedDefaults.set(trades.filter { $0.type == .expense && !$0.reflectionCompleted }.count, forKey: pendingReflectionCountKey)
         sharedDefaults.set(try? JSONEncoder().encode(entries), forKey: entriesKey)
+        sharedDefaults.set(streak, forKey: streakKey)
+        sharedDefaults.set(week, forKey: weekKey)
         sharedDefaults.set(Date(), forKey: updatedAtKey)
+    }
+
+    static func clear() {
+        [totalSpentKey, entryCountKey, pendingReflectionCountKey, entriesKey, updatedAtKey, streakKey, weekKey].forEach {
+            sharedDefaults.removeObject(forKey: $0)
+        }
     }
 
     static func loadSnapshot() -> DailyWidgetSnapshot {

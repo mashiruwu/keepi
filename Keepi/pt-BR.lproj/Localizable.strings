@@ -1,0 +1,1069 @@
+/* No comment provided by engineer. */
+"?" = "?";
+
+/* No comment provided by engineer. */
+"... and %lld more" = "... e mais %lld";
+
+/* No comment provided by engineer. */
+"%@ · %@" = "%@ · %@";
+
+/* No comment provided by engineer. */
+"%@ · %@ · %lld days ago" = "%@ · %@ · há %lld dias";
+
+/* No comment provided by engineer. */
+"%@ free" = "%@ grátis";
+
+/* No comment provided by engineer. */
+"%@ left" = "restam %@";
+
+/* No comment provided by engineer. */
+"%@ of %@ this month" = "%@ de %@ este mês";
+
+/* No comment provided by engineer. */
+"%@ regretted" = "%@ arrependido";
+
+/* No comment provided by engineer. */
+"%@: %@, %lld purchases" = "%@: %@, %lld compras";
+
+/* No comment provided by engineer. */
+"%@/%@. Renews automatically until cancelled at least 24 hours before the period ends. Manage in Settings › Apple ID › Subscriptions." = "%@/%@. Renova automaticamente até ser cancelada pelo menos 24 horas antes do fim do período. Gerencie em Ajustes › Apple ID › Assinaturas.";
+
+/* No comment provided by engineer. */
+"%@/month, billed yearly" = "%@/mês, cobrado anualmente";
+
+/* No comment provided by engineer. */
+"%lld" = "%lld";
+
+/* No comment provided by engineer. */
+"%lld days" = "%lld dias";
+
+/* No comment provided by engineer. */
+"%lld entries" = "%lld entradas";
+
+/* No comment provided by engineer. */
+"%lld imported entries waiting" = "%lld entradas importadas esperando";
+
+/* No comment provided by engineer. */
+"%lld invalid" = "%lld inválidas";
+
+/* No comment provided by engineer. */
+"%lld months" = "%lld meses";
+
+/* No comment provided by engineer. */
+"%lld more patterns with Keepi Plus" = "Mais %lld padrões com o Keepi Plus";
+
+/* No comment provided by engineer. */
+"%lld new" = "%lld novas";
+
+/* No comment provided by engineer. */
+"%lld of %lld purchases reflected on" = "%lld de %lld compras refletidas";
+
+/* No comment provided by engineer. */
+"%lld of %lld reflections in this period" = "%lld de %lld reflexões neste período";
+
+/* No comment provided by engineer. */
+"%lld possible duplicates" = "%lld possíveis duplicadas";
+
+/* No comment provided by engineer. */
+"%lld purchases" = "%lld compras";
+
+/* No comment provided by engineer. */
+"%lld purchases left" = "Faltam %lld compras";
+
+/* No comment provided by engineer. */
+"%lld purchases to reflect on" = "%lld compras para refletir";
+
+/* No comment provided by engineer. */
+"%lld reflected" = "%lld refletidas";
+
+/* No comment provided by engineer. */
+"%lld rows found" = "%lld linhas encontradas";
+
+/* No comment provided by engineer. */
+"%lld weeks" = "%lld semanas";
+
+/* No comment provided by engineer. */
+"%lld years" = "%lld anos";
+
+/* No comment provided by engineer. */
+"%lld%% of your impulsive purchases weren't worth it." = "%lld%% das suas compras por impulso não valeram a pena.";
+
+/* No comment provided by engineer. */
+"%lld%% of your planned purchases were worth it." = "%lld%% das suas compras planejadas valeram a pena.";
+
+/* No comment provided by engineer. */
+"%lld%% of your reflected purchases felt worth it." = "%lld%% das compras que você refletiu valeram a pena.";
+
+/* No comment provided by engineer. */
+"0" = "0";
+
+/* No comment provided by engineer. */
+"1 day" = "1 dia";
+
+/* No comment provided by engineer. */
+"1 entry" = "1 entrada";
+
+/* No comment provided by engineer. */
+"1 month" = "1 mês";
+
+/* No comment provided by engineer. */
+"1 purchase left" = "Falta 1 compra";
+
+/* No comment provided by engineer. */
+"1 purchase to reflect on" = "1 compra para refletir";
+
+/* No comment provided by engineer. */
+"1 week" = "1 semana";
+
+/* No comment provided by engineer. */
+"1 year" = "1 ano";
+
+/* No comment provided by engineer. */
+"7 days" = "7 dias";
+
+/* No comment provided by engineer. */
+"A calm summary of your week with what stood out." = "Um resumo calmo da sua semana, com o que se destacou.";
+
+/* No comment provided by engineer. */
+"A few days later, Keepi asks if it was still worth it. Over time you'll see which moods, envelopes and impulses lead to regret." = "Alguns dias depois, o Keepi pergunta se ainda valeu a pena. Com o tempo, você vê quais humores, envelopes e impulsos levam ao arrependimento.";
+
+/* No comment provided by engineer. */
+"A no-spend day counts. Enjoy it." = "Dia sem gastos também conta. Aproveite.";
+
+/* No comment provided by engineer. */
+"A short note for future you (optional)" = "Uma notinha para o você do futuro (opcional)";
+
+/* No comment provided by engineer. */
+"A spending journal, not a spreadsheet" = "Um diário de gastos, não uma planilha";
+
+/* No comment provided by engineer. */
+"Add" = "Adicionar";
+
+/* No comment provided by engineer. */
+"All" = "Tudo";
+
+/* No comment provided by engineer. */
+"All caught up!" = "Tudo em dia!";
+
+/* No comment provided by engineer. */
+"All insights, weekly review and imports" = "Todos os insights, revisão semanal e importações";
+
+/* No comment provided by engineer. */
+"All time" = "Sempre";
+
+/* No comment provided by engineer. */
+"Amount" = "Valor";
+
+/* No comment provided by engineer. */
+"Best value" = "Melhor custo-benefício";
+
+/* No comment provided by engineer. */
+"Biggest purchases" = "Maiores compras";
+
+/* No comment provided by engineer. */
+"Billed monthly, cancel anytime" = "Cobrado mensalmente, cancele quando quiser";
+
+/* No comment provided by engineer. */
+"Bored and tired." = "Entediado e cansado.";
+
+/* No comment provided by engineer. */
+"Bring in a CSV from your bank and reflect at your pace." = "Traga um CSV do seu banco e reflita no seu ritmo.";
+
+/* No comment provided by engineer. */
+"Bring in past spending" = "Traga gastos antigos";
+
+/* No comment provided by engineer. */
+"Bus pass" = "Passe de ônibus";
+
+/* No comment provided by engineer. */
+"Buy for %@" = "Comprar por %@";
+
+/* No comment provided by engineer. */
+"By envelope" = "Por envelope";
+
+/* No comment provided by engineer. */
+"Cancel" = "Cancelar";
+
+/* No comment provided by engineer. */
+"Cannot delete an entry without an authenticated user." = "Não é possível apagar uma entrada sem um usuário autenticado.";
+
+/* No comment provided by engineer. */
+"Catching up — totally worth it." = "Matando a saudade — valeu muito a pena.";
+
+/* No comment provided by engineer. */
+"Check the selected columns and expense direction." = "Confira as colunas escolhidas e o sentido dos gastos.";
+
+/* No comment provided by engineer. */
+"Check your connection and try again." = "Confira sua conexão e tente de novo.";
+
+/* No comment provided by engineer. */
+"Cinema" = "Cinema";
+
+/* No comment provided by engineer. */
+"Clear" = "Limpar";
+
+/* No comment provided by engineer. */
+"Clear filters" = "Limpar filtros";
+
+/* No comment provided by engineer. */
+"Clear search" = "Limpar busca";
+
+/* No comment provided by engineer. */
+"Clothes" = "Roupas";
+
+/* No comment provided by engineer. */
+"Coffee, groceries, new shoes…" = "Café, mercado, tênis novo…";
+
+/* No comment provided by engineer. */
+"Concert" = "Show";
+
+/* No comment provided by engineer. */
+"Contact support" = "Falar com o suporte";
+
+/* No comment provided by engineer. */
+"Continue" = "Continuar";
+
+/* No comment provided by engineer. */
+"Couldn't import statement" = "Não deu para importar o extrato";
+
+/* No comment provided by engineer. */
+"Couldn't load your journal" = "Não deu para carregar seu diário";
+
+/* No comment provided by engineer. */
+"Couldn't save" = "Não deu para salvar";
+
+/* No comment provided by engineer. */
+"Couldn't save reflection" = "Não deu para salvar a reflexão";
+
+/* No comment provided by engineer. */
+"Create envelope" = "Criar envelope";
+
+/* No comment provided by engineer. */
+"Create your first envelope" = "Crie seu primeiro envelope";
+
+/* No comment provided by engineer. */
+"Daily reminder" = "Lembrete diário";
+
+/* No comment provided by engineer. */
+"Data stays until you delete it in Settings. Deleting removes the anonymous account, imported drafts, learned categorization rules, local habit data and the widget summary." = "Os dados ficam até você apagá-los nos Ajustes. Apagar remove a conta anônima, os rascunhos importados, as regras de categorização aprendidas, os dados de hábito locais e o resumo do widget.";
+
+/* No comment provided by engineer. */
+"Data stored" = "Dados guardados";
+
+/* No comment provided by engineer. */
+"day" = "dia";
+
+/* No comment provided by engineer. */
+"days" = "dias";
+
+/* No comment provided by engineer. */
+"Delete" = "Apagar";
+
+/* No comment provided by engineer. */
+"Delete all Keepi data?" = "Apagar todos os dados do Keepi?";
+
+/* No comment provided by engineer. */
+"Delete entry" = "Apagar entrada";
+
+/* No comment provided by engineer. */
+"Delete envelope" = "Apagar envelope";
+
+/* No comment provided by engineer. */
+"Delete my data" = "Apagar meus dados";
+
+/* No comment provided by engineer. */
+"Delete permanently" = "Apagar para sempre";
+
+/* No comment provided by engineer. */
+"Delete this entry?" = "Apagar esta entrada?";
+
+/* No comment provided by engineer. */
+"Delete this envelope?" = "Apagar este envelope?";
+
+/* No comment provided by engineer. */
+"Deleted envelope" = "Envelope apagado";
+
+/* No comment provided by engineer. */
+"Deletes your entries, envelopes, reflections and anonymous Keepi account." = "Apaga suas entradas, envelopes, reflexões e a conta anônima do Keepi.";
+
+/* No comment provided by engineer. */
+"Dismiss import suggestion" = "Dispensar sugestão de importação";
+
+/* No comment provided by engineer. */
+"Done" = "Pronto";
+
+/* No comment provided by engineer. */
+"Eating out" = "Comer fora";
+
+/* No comment provided by engineer. */
+"Eating out · 8:10" = "Comer fora · 8:10";
+
+/* No comment provided by engineer. */
+"Edit" = "Editar";
+
+/* No comment provided by engineer. */
+"Edit entry" = "Editar entrada";
+
+/* No comment provided by engineer. */
+"Edit envelope" = "Editar envelope";
+
+/* No comment provided by engineer. */
+"Enter a title before saving." = "Digite um título antes de salvar.";
+
+/* No comment provided by engineer. */
+"Enter an amount like 150 or 150.50." = "Digite um valor como 150 ou 150,50.";
+
+/* No comment provided by engineer. */
+"Entries you file in this envelope will show up here." = "As entradas que você colocar neste envelope aparecem aqui.";
+
+/* No comment provided by engineer. */
+"Envelope" = "Envelope";
+
+/* No comment provided by engineer. */
+"Envelopes · this month" = "Envelopes · este mês";
+
+/* No comment provided by engineer. */
+"Envelopes with entries can't be deleted. Move or delete those entries first." = "Envelopes com entradas não podem ser apagados. Mova ou apague essas entradas antes.";
+
+/* No comment provided by engineer. */
+"Every entry is a tiny note to future you." = "Cada entrada é um bilhetinho para o você do futuro.";
+
+/* No comment provided by engineer. */
+"Every insight" = "Todos os insights";
+
+/* No comment provided by engineer. */
+"Example" = "Exemplo";
+
+/* No comment provided by engineer. */
+"Expense" = "Gasto";
+
+/* No comment provided by engineer. */
+"Expense Direction" = "Sentido dos gastos";
+
+/* No comment provided by engineer. */
+"Export entries (CSV)" = "Exportar entradas (CSV)";
+
+/* No comment provided by engineer. */
+"Farmers market" = "Feira";
+
+/* No comment provided by engineer. */
+"Feelings, impulses and envelopes — see which purchases you regret and why." = "Sentimentos, impulsos e envelopes — veja de quais compras você se arrepende e por quê.";
+
+/* No comment provided by engineer. */
+"Feelings, impulses and envelopes side by side — and which purchases you'd skip next time." = "Sentimentos, impulsos e envelopes lado a lado — e quais compras você pularia da próxima vez.";
+
+/* No comment provided by engineer. */
+"Felt %@" = "Me senti %@";
+
+/* No comment provided by engineer. */
+"Felt stressed after a long day." = "Estressado depois de um dia longo.";
+
+/* No comment provided by engineer. */
+"Free for %@, then %@/%@. Cancel anytime in Settings at least 24 hours before the trial ends and you won't be charged." = "Grátis por %@, depois %@/%@. Cancele quando quiser nos Ajustes, pelo menos 24 horas antes do fim do teste, e você não será cobrado.";
+
+/* No comment provided by engineer. */
+"Fun" = "Lazer";
+
+/* No comment provided by engineer. */
+"Game skin" = "Skin de jogo";
+
+/* No comment provided by engineer. */
+"good" = "bem";
+
+/* No comment provided by engineer. */
+"Good" = "Bem";
+
+/* No comment provided by engineer. */
+"great" = "ótimo";
+
+/* No comment provided by engineer. */
+"Great" = "Ótimo";
+
+/* No comment provided by engineer. */
+"Groceries" = "Mercado";
+
+/* No comment provided by engineer. */
+"Groceries, Fun, Bills…" = "Mercado, Lazer, Contas…";
+
+/* No comment provided by engineer. */
+"Habit" = "Hábito";
+
+/* No comment provided by engineer. */
+"How did it feel?" = "Como você se sentiu?";
+
+/* No comment provided by engineer. */
+"How did they feel? Takes a few seconds each." = "Como elas foram? Leva poucos segundos cada.";
+
+/* No comment provided by engineer. */
+"How did today's spending feel?" = "Como foram os gastos de hoje?";
+
+/* No comment provided by engineer. */
+"How does this file represent expenses?" = "Como este arquivo representa os gastos?";
+
+/* No comment provided by engineer. */
+"How Keepi uses your data" = "Como o Keepi usa seus dados";
+
+/* No comment provided by engineer. */
+"Icon" = "Ícone";
+
+/* No comment provided by engineer. */
+"Import %lld Entries" = "Importar %lld entradas";
+
+/* No comment provided by engineer. */
+"Import a CSV from your bank, then reflect at your own pace." = "Importe um CSV do seu banco e depois reflita no seu ritmo.";
+
+/* No comment provided by engineer. */
+"Import statement" = "Importar extrato";
+
+/* No comment provided by engineer. */
+"Import statement (CSV)" = "Importar extrato (CSV)";
+
+/* No comment provided by engineer. */
+"Import statements" = "Importar extratos";
+
+/* No comment provided by engineer. */
+"Imported" = "Importado";
+
+/* No comment provided by engineer. */
+"Imports" = "Importações";
+
+/* No comment provided by engineer. */
+"Impulse pattern" = "Padrão de impulso";
+
+/* No comment provided by engineer. */
+"Impulsive" = "Impulsiva";
+
+/* No comment provided by engineer. */
+"Income" = "Receita";
+
+/* No comment provided by engineer. */
+"Insights" = "Insights";
+
+/* No comment provided by engineer. */
+"Is %@ ..." = "%@ é ...";
+
+/* No comment provided by engineer. */
+"Journal" = "Diário";
+
+/* No comment provided by engineer. */
+"Keepi couldn't load Keepi Plus options." = "O Keepi não conseguiu carregar as opções do Keepi Plus.";
+
+/* No comment provided by engineer. */
+"Keepi couldn't recognize the dates in the selected column." = "O Keepi não reconheceu as datas da coluna escolhida.";
+
+/* No comment provided by engineer. */
+"Keepi couldn't restore purchases. Please try again." = "O Keepi não conseguiu restaurar as compras. Tente de novo.";
+
+/* No comment provided by engineer. */
+"Keepi helps you notice how your purchases feel — so more of your money goes to what really matters to you." = "O Keepi ajuda você a perceber como suas compras fazem você se sentir — para que mais do seu dinheiro vá para o que realmente importa.";
+
+/* No comment provided by engineer. */
+"Keepi learns where recurring purchases belong." = "O Keepi aprende onde ficam as compras recorrentes.";
+
+/* No comment provided by engineer. */
+"Keepi never asks for bank credentials. You decide what goes in your journal." = "O Keepi nunca pede a senha do banco. Você decide o que entra no seu diário.";
+
+/* No comment provided by engineer. */
+"Keepi noticed" = "O Keepi percebeu";
+
+/* No comment provided by engineer. */
+"Keepi Plus" = "Keepi Plus";
+
+/* No comment provided by engineer. */
+"KEEPI PLUS" = "KEEPI PLUS";
+
+/* No comment provided by engineer. */
+"Keepi Plus is active" = "O Keepi Plus está ativo";
+
+/* No comment provided by engineer. */
+"Keepi Plus isn't available right now." = "O Keepi Plus não está disponível agora.";
+
+/* No comment provided by engineer. */
+"Keepi stores an anonymous account identifier, your entries, envelope budgets, reflections, feelings and notes in Firebase so they sync and aren't lost. Pending CSV imports, no-spend days and reminder settings stay on this device, and a small daily summary is shared with the Keepi widget." = "O Keepi guarda no Firebase um identificador de conta anônimo, suas entradas, orçamentos dos envelopes, reflexões, sentimentos e notas, para sincronizar e não perder nada. Importações de CSV pendentes, dias sem gastos e ajustes de lembrete ficam neste aparelho, e um pequeno resumo diário é compartilhado com o widget do Keepi.";
+
+/* No comment provided by engineer. */
+"Keeps your streak on days you didn't spend" = "Mantém sua sequência nos dias sem gastos";
+
+/* No comment provided by engineer. */
+"Last week in review" = "Resumo da semana passada";
+
+/* No comment provided by engineer. */
+"Late-night snacks" = "Lanchinho de madrugada";
+
+/* No comment provided by engineer. */
+"Lifetime" = "Vitalício";
+
+/* No comment provided by engineer. */
+"Little ritual before work." = "Um pequeno ritual antes do trabalho.";
+
+/* No comment provided by engineer. */
+"Loading plans…" = "Carregando planos…";
+
+/* No comment provided by engineer. */
+"Log ${amount} for ${title}" = "Registrar ${amount} em ${title}";
+
+/* No comment provided by engineer. */
+"Log a few purchases and reflect on them — your patterns will show up here." = "Registre algumas compras e reflita sobre elas — seus padrões vão aparecer aqui.";
+
+/* No comment provided by engineer. */
+"Log a purchase" = "Registrar uma compra";
+
+/* No comment provided by engineer. */
+"Log a purchase or import a statement to start seeing your story." = "Registre uma compra ou importe um extrato para começar a ver sua história.";
+
+/* No comment provided by engineer. */
+"Log a purchase or mark a no-spend day to start a trail." = "Registre uma compra ou marque um dia sem gastos para começar uma trilha.";
+
+/* No comment provided by engineer. */
+"Log in seconds. Reflect when you're ready." = "Registre em segundos. Reflita quando quiser.";
+
+/* No comment provided by engineer. */
+"Log today or mark a no-spend day to keep your trail." = "Registre hoje ou marque um dia sem gastos para manter sua trilha.";
+
+/* No comment provided by engineer. */
+"Logged %@. Reflect on it in Keepi when you're ready." = "%@ registrado. Reflita sobre ele no Keepi quando quiser.";
+
+/* No comment provided by engineer. */
+"Logging, envelopes, reflections and streaks stay free. Plus turns your journal into patterns you can act on." = "Registro, envelopes, reflexões e sequências continuam grátis. O Plus transforma seu diário em padrões que você pode usar.";
+
+/* No comment provided by engineer. */
+"Look back" = "Olhar para trás";
+
+/* No comment provided by engineer. */
+"Lunch" = "Almoço";
+
+/* No comment provided by engineer. */
+"Make it a 10-second habit" = "Vire um hábito de 10 segundos";
+
+/* No comment provided by engineer. */
+"Manage subscription" = "Gerenciar assinatura";
+
+/* No comment provided by engineer. */
+"Map your columns" = "Associe suas colunas";
+
+/* No comment provided by engineer. */
+"Mark a no-spend day" = "Marcar dia sem gastos";
+
+/* No comment provided by engineer. */
+"month" = "mês";
+
+/* No comment provided by engineer. */
+"Monthly" = "Mensal";
+
+/* No comment provided by engineer. */
+"Monthly budget" = "Orçamento mensal";
+
+/* No comment provided by engineer. */
+"Morning coffee" = "Café da manhã";
+
+/* No comment provided by engineer. */
+"Most of your late-night impulse buys weren't worth it." = "A maioria das suas compras por impulso de madrugada não valeu a pena.";
+
+/* No comment provided by engineer. */
+"Most purchases you regret happen in %@." = "A maioria das compras de que você se arrepende acontece em %@.";
+
+/* No comment provided by engineer. */
+"Most purchases you regretted were in %@." = "A maioria das compras de que você se arrependeu foi em %@.";
+
+/* No comment provided by engineer. */
+"MY WEEK IN KEEPI" = "MINHA SEMANA NO KEEPI";
+
+/* No comment provided by engineer. */
+"Name" = "Nome";
+
+/* No comment provided by engineer. */
+"Names can't be changed after creating an envelope." = "O nome não pode ser mudado depois de criar o envelope.";
+
+/* No comment provided by engineer. */
+"Negative values are expenses" = "Valores negativos são gastos";
+
+/* No comment provided by engineer. */
+"New" = "Novo";
+
+/* No comment provided by engineer. */
+"New entry" = "Nova entrada";
+
+/* No comment provided by engineer. */
+"New envelope" = "Novo envelope";
+
+/* No comment provided by engineer. */
+"New Keepi entry" = "Nova entrada no Keepi";
+
+/* No comment provided by engineer. */
+"Nice start — come back tomorrow to build a streak." = "Bom começo — volte amanhã para criar uma sequência.";
+
+/* No comment provided by engineer. */
+"No" = "Não";
+
+/* No comment provided by engineer. */
+"No bank login" = "Sem login do banco";
+
+/* No comment provided by engineer. */
+"No bank login, ever. You decide what goes in your journal. A gentle daily nudge helps — streaks count no-spend days too." = "Nunca pedimos login do banco. Você decide o que entra no seu diário. Um lembrete gentil por dia ajuda — e dias sem gastos também contam na sequência.";
+
+/* No comment provided by engineer. */
+"No budget" = "Sem orçamento";
+
+/* No comment provided by engineer. */
+"No entries here yet" = "Nenhuma entrada aqui ainda";
+
+/* No comment provided by engineer. */
+"No entries match" = "Nenhuma entrada encontrada";
+
+/* No comment provided by engineer. */
+"No envelope" = "Sem envelope";
+
+/* No comment provided by engineer. */
+"No importable rows" = "Nenhuma linha importável";
+
+/* No comment provided by engineer. */
+"No Keepi Plus purchase was found for this Apple ID." = "Nenhuma compra do Keepi Plus foi encontrada para este Apple ID.";
+
+/* No comment provided by engineer. */
+"No spending in this period" = "Nenhum gasto neste período";
+
+/* No comment provided by engineer. */
+"No-spend day ✓" = "Dia sem gastos ✓";
+
+/* No comment provided by engineer. */
+"No-spend day saved. Nice!" = "Dia sem gastos salvo. Boa!";
+
+/* No comment provided by engineer. */
+"None" = "Nenhum";
+
+/* No comment provided by engineer. */
+"Not now" = "Agora não";
+
+/* No comment provided by engineer. */
+"Not sure" = "Não sei";
+
+/* No comment provided by engineer. */
+"Nothing logged today" = "Nada registrado hoje";
+
+/* No comment provided by engineer. */
+"Nothing to reflect on" = "Nada para refletir";
+
+/* No comment provided by engineer. */
+"Notifications are off for Keepi. Turn them on in iOS Settings." = "As notificações do Keepi estão desligadas. Ative nos Ajustes do iOS.";
+
+/* No comment provided by engineer. */
+"OK" = "OK";
+
+/* No comment provided by engineer. */
+"okay" = "ok";
+
+/* No comment provided by engineer. */
+"Okay" = "Ok";
+
+/* No comment provided by engineer. */
+"One gentle nudge a day to log or mark a no-spend day." = "Um lembrete gentil por dia para registrar ou marcar um dia sem gastos.";
+
+/* No comment provided by engineer. */
+"One-time purchase. No subscription." = "Compra única. Sem assinatura.";
+
+/* No comment provided by engineer. */
+"Online sale" = "Promoção online";
+
+/* No comment provided by engineer. */
+"Open Keepi to add an entry." = "Abra o Keepi para adicionar uma entrada.";
+
+/* No comment provided by engineer. */
+"Opening your journal…" = "Abrindo seu diário…";
+
+/* No comment provided by engineer. */
+"Opens the entry" = "Abre a entrada";
+
+/* No comment provided by engineer. */
+"Optional" = "Opcional";
+
+/* No comment provided by engineer. */
+"Over by %@" = "Passou %@";
+
+/* No comment provided by engineer. */
+"Patterns need a few more reflections" = "Os padrões precisam de mais algumas reflexões";
+
+/* No comment provided by engineer. */
+"Pay once, keep Plus forever" = "Pague uma vez, tenha o Plus para sempre";
+
+/* No comment provided by engineer. */
+"Phone case" = "Capinha de celular";
+
+/* No comment provided by engineer. */
+"Pick a feeling" = "Escolha um sentimento";
+
+/* No comment provided by engineer. */
+"Planned" = "Planejada";
+
+/* No comment provided by engineer. */
+"Planned vs impulsive" = "Planejadas vs impulsivas";
+
+/* No comment provided by engineer. */
+"Please try again." = "Tente de novo.";
+
+/* No comment provided by engineer. */
+"Positive values are expenses" = "Valores positivos são gastos";
+
+/* No comment provided by engineer. */
+"Preview" = "Prévia";
+
+/* No comment provided by engineer. */
+"Privacy" = "Privacidade";
+
+/* No comment provided by engineer. */
+"Privacy policy" = "Política de privacidade";
+
+/* No comment provided by engineer. */
+"Processing…" = "Processando…";
+
+/* No comment provided by engineer. */
+"Purchases you save without a feeling wait here until you're ready." = "Compras salvas sem um sentimento esperam aqui até você estar pronto.";
+
+/* No comment provided by engineer. */
+"Purpose" = "Finalidade";
+
+/* No comment provided by engineer. */
+"Quick purchase" = "Compra rápida";
+
+/* No comment provided by engineer. */
+"Quickly log what you spent. Reflect on how it felt later in Keepi." = "Registre rapidinho o que você gastou. Reflita sobre como se sentiu depois, no Keepi.";
+
+/* No comment provided by engineer. */
+"Rate Keepi" = "Avaliar o Keepi";
+
+/* No comment provided by engineer. */
+"Reading statement..." = "Lendo o extrato...";
+
+/* No comment provided by engineer. */
+"Reflect" = "Refletir";
+
+/* No comment provided by engineer. */
+"Regret by envelope" = "Arrependimento por envelope";
+
+/* No comment provided by engineer. */
+"Regret pattern" = "Padrão de arrependimento";
+
+/* No comment provided by engineer. */
+"Remind me at" = "Lembrar às";
+
+/* No comment provided by engineer. */
+"Repeat %@" = "Repetir %@";
+
+/* No comment provided by engineer. */
+"Resolve Ambiguity" = "Resolver ambiguidade";
+
+/* No comment provided by engineer. */
+"Restore purchases" = "Restaurar compras";
+
+/* No comment provided by engineer. */
+"Restoring…" = "Restaurando…";
+
+/* No comment provided by engineer. */
+"Retention and deletion" = "Retenção e exclusão";
+
+/* No comment provided by engineer. */
+"Reviewing imports is part of Keepi Plus." = "Revisar importações faz parte do Keepi Plus.";
+
+/* No comment provided by engineer. */
+"sad" = "triste";
+
+/* No comment provided by engineer. */
+"Sad" = "Triste";
+
+/* No comment provided by engineer. */
+"Salary" = "Salário";
+
+/* No comment provided by engineer. */
+"Save" = "Salvar";
+
+/* No comment provided by engineer. */
+"Save · reflect later" = "Salvar · refletir depois";
+
+/* No comment provided by engineer. */
+"Save %lld%%" = "Economize %lld%%";
+
+/* No comment provided by engineer. */
+"Save changes" = "Salvar alterações";
+
+/* No comment provided by engineer. */
+"Save entry" = "Salvar entrada";
+
+/* No comment provided by engineer. */
+"Saved" = "Salvo";
+
+/* No comment provided by engineer. */
+"Saved — it's waiting in Reflect" = "Salvo — está esperando em Refletir";
+
+/* No comment provided by engineer. */
+"Saved · %lld-day streak" = "Salvo · sequência de %lld dias";
+
+/* No comment provided by engineer. */
+"Saving…" = "Salvando…";
+
+/* No comment provided by engineer. */
+"Scrolling at midnight." = "Rolando o feed à meia-noite.";
+
+/* No comment provided by engineer. */
+"Search entries, envelopes, notes" = "Buscar entradas, envelopes, notas";
+
+/* No comment provided by engineer. */
+"See the story behind your spending" = "Veja a história por trás dos seus gastos";
+
+/* No comment provided by engineer. */
+"See what drives your spending" = "Veja o que move seus gastos";
+
+/* No comment provided by engineer. */
+"See what stood out last week" = "Veja o que se destacou na semana passada";
+
+/* No comment provided by engineer. */
+"Select..." = "Selecionar...";
+
+/* No comment provided by engineer. */
+"Settings" = "Ajustes";
+
+/* No comment provided by engineer. */
+"Share your week" = "Compartilhar sua semana";
+
+/* No comment provided by engineer. */
+"Skip" = "Pular";
+
+/* No comment provided by engineer. */
+"Skip it for now — it'll wait in Reflect." = "Pule por agora — vai esperar em Refletir.";
+
+/* No comment provided by engineer. */
+"Skip this look back" = "Pular esta revisão";
+
+/* No comment provided by engineer. */
+"Smart envelopes" = "Envelopes inteligentes";
+
+/* No comment provided by engineer. */
+"Sneakers" = "Tênis";
+
+/* No comment provided by engineer. */
+"Something went wrong" = "Algo deu errado";
+
+/* No comment provided by engineer. */
+"Spending by feeling" = "Gastos por sentimento";
+
+/* No comment provided by engineer. */
+"Spent" = "Gasto";
+
+/* No comment provided by engineer. */
+"Spent today" = "Gasto hoje";
+
+/* No comment provided by engineer. */
+"Start %@ free trial" = "Começar teste grátis de %@";
+
+/* No comment provided by engineer. */
+"Start my journal" = "Começar meu diário";
+
+/* No comment provided by engineer. */
+"Step %lld of %lld" = "Passo %lld de %lld";
+
+/* No comment provided by engineer. */
+"Still worth it?" = "Ainda valeu a pena?";
+
+/* No comment provided by engineer. */
+"Streak: %lld days" = "Sequência: %lld dias";
+
+/* No comment provided by engineer. */
+"Support" = "Suporte";
+
+/* No comment provided by engineer. */
+"Sushi with Ana" = "Sushi com a Ana";
+
+/* No comment provided by engineer. */
+"Take 10 seconds to log it — or mark a no-spend day." = "Leve 10 segundos para registrar — ou marque um dia sem gastos.";
+
+/* No comment provided by engineer. */
+"Takeout" = "Delivery";
+
+/* No comment provided by engineer. */
+"Taxi" = "Táxi";
+
+/* No comment provided by engineer. */
+"Terms" = "Termos";
+
+/* No comment provided by engineer. */
+"The entry was saved, but Keepi couldn't remove its local import draft. It will be ignored as a duplicate next time." = "A entrada foi salva, mas o Keepi não conseguiu remover o rascunho de importação local. Ele será ignorado como duplicado na próxima vez.";
+
+/* No comment provided by engineer. */
+"The purchase couldn't be completed. You weren't charged — please try again." = "A compra não foi concluída. Você não foi cobrado — tente de novo.";
+
+/* No comment provided by engineer. */
+"The story behind your spending" = "A história por trás dos seus gastos";
+
+/* No comment provided by engineer. */
+"This can't be undone." = "Isso não pode ser desfeito.";
+
+/* No comment provided by engineer. */
+"This cannot be undone." = "Isso não pode ser desfeito.";
+
+/* No comment provided by engineer. */
+"This data is used only to provide syncing, budgeting, reflection and reports. Keepi doesn't sell your data or use it for ads or cross-app tracking." = "Esses dados são usados só para sincronizar, orçar, refletir e gerar relatórios. O Keepi não vende seus dados nem os usa para anúncios ou rastreamento entre apps.";
+
+/* No comment provided by engineer. */
+"This envelope was deleted" = "Este envelope foi apagado";
+
+/* No comment provided by engineer. */
+"This month" = "Este mês";
+
+/* No comment provided by engineer. */
+"Time" = "Hora";
+
+/* No comment provided by engineer. */
+"Title" = "Título";
+
+/* No comment provided by engineer. */
+"To reflect" = "Para refletir";
+
+/* No comment provided by engineer. */
+"Today" = "Hoje";
+
+/* No comment provided by engineer. */
+"Today's entries" = "Entradas de hoje";
+
+/* No comment provided by engineer. */
+"Transfer" = "Transferência";
+
+/* No comment provided by engineer. */
+"Transport" = "Transporte";
+
+/* No comment provided by engineer. */
+"Try a different search or filter." = "Tente outra busca ou filtro.";
+
+/* No comment provided by engineer. */
+"Try again" = "Tentar de novo";
+
+/* No comment provided by engineer. */
+"Type the amount and what it was. Tap a face now or later — unreflected purchases wait for you in Reflect." = "Digite o valor e o que foi. Toque numa carinha agora ou depois — compras sem reflexão esperam você em Refletir.";
+
+/* No comment provided by engineer. */
+"Understand why you spend" = "Entenda por que você gasta";
+
+/* No comment provided by engineer. */
+"uneasy" = "desconfortável";
+
+/* No comment provided by engineer. */
+"Uneasy" = "Desconfortável";
+
+/* No comment provided by engineer. */
+"Unlock with Keepi Plus" = "Desbloquear com o Keepi Plus";
+
+/* No comment provided by engineer. */
+"Untitled" = "Sem título";
+
+/* No comment provided by engineer. */
+"Waiting for reflection" = "Esperando reflexão";
+
+/* No comment provided by engineer. */
+"Was it planned?" = "Foi planejada?";
+
+/* No comment provided by engineer. */
+"Weekly" = "Semanal";
+
+/* No comment provided by engineer. */
+"Weekly review" = "Revisão semanal";
+
+/* No comment provided by engineer. */
+"What stood out" = "O que se destacou";
+
+/* No comment provided by engineer. */
+"What was it?" = "O que foi?";
+
+/* No comment provided by engineer. */
+"When" = "Quando";
+
+/* No comment provided by engineer. */
+"Why did you buy it?" = "Por que você comprou?";
+
+/* No comment provided by engineer. */
+"Worth it" = "Valeu a pena";
+
+/* No comment provided by engineer. */
+"Would skip" = "Não compraria de novo";
+
+/* No comment provided by engineer. */
+"Would you buy it again?" = "Você compraria de novo?";
+
+/* No comment provided by engineer. */
+"year" = "ano";
+
+/* No comment provided by engineer. */
+"Yearly" = "Anual";
+
+/* No comment provided by engineer. */
+"Yes" = "Sim";
+
+/* No comment provided by engineer. */
+"Yesterday" = "Ontem";
+
+/* No comment provided by engineer. */
+"You have %lld imported purchases waiting for review." = "Você tem %lld compras importadas esperando revisão.";
+
+/* No comment provided by engineer. */
+"You marked %lld purchases as impulsive. %lld of them were in %@." = "Você marcou %lld compras como impulsivas. %lld delas foram em %@.";
+
+/* No comment provided by engineer. */
+"You reflected on %lld purchases. Future you says thanks." = "Você refletiu sobre %lld compras. O você do futuro agradece.";
+
+/* No comment provided by engineer. */
+"You showed up today. Keep the trail going." = "Você apareceu hoje. Continue a trilha.";
+
+/* No comment provided by engineer. */
+"You spend the most when you feel %@." = "Você gasta mais quando se sente %@.";
+
+/* No comment provided by engineer. */
+"Your data" = "Seus dados";
+
+/* No comment provided by engineer. */
+"Your journal is empty" = "Seu diário está vazio";
+
+/* No comment provided by engineer. */
+"Your later answer shows what you'd really buy again." = "Sua resposta depois mostra o que você realmente compraria de novo.";
+
+/* No comment provided by engineer. */
+"Your week" = "Sua semana";
+
+/* No comment provided by engineer. */
+"Your week in review is ready" = "O resumo da sua semana está pronto";
+
+/* Added in the review pass */
+"An envelope with this name already exists." = "Já existe um envelope com esse nome.";
+"Cannot add entry without an authenticated user." = "Não foi possível adicionar a entrada sem uma conta conectada.";
+"Cannot add envelope without an authenticated user." = "Não foi possível criar o envelope sem uma conta conectada.";
+"Cannot delete an envelope without an authenticated user." = "Não foi possível apagar o envelope sem uma conta conectada.";
+"Cannot load entries without an authenticated user." = "Não foi possível carregar as entradas sem uma conta conectada.";
+"Cannot load envelopes without an authenticated user." = "Não foi possível carregar os envelopes sem uma conta conectada.";
+"Cannot update an entry without an authenticated user." = "Não foi possível atualizar a entrada sem uma conta conectada.";
+"Cannot update an envelope without an authenticated user." = "Não foi possível atualizar o envelope sem uma conta conectada.";
+"Category" = "Categoria";
+"Date" = "Data";
+"Description" = "Descrição";
+"Transaction title" = "Título da transação";
+"Move or delete entries before removing this envelope." = "Mova ou apague as entradas antes de remover este envelope.";
+"No signed-in account was found." = "Nenhuma conta conectada foi encontrada.";
+"Selected entry no longer exists." = "A entrada escolhida não existe mais.";
+"Selected envelope no longer exists." = "O envelope escolhido não existe mais.";
+"This entry was already saved." = "Esta entrada já foi salva.";
+"Purchase pending approval. Keepi Plus unlocks as soon as it's approved." = "Compra aguardando aprovação. O Keepi Plus é liberado assim que for aprovada.";
+"The purchase couldn't be completed. Please try again or restore purchases." = "A compra não foi concluída. Tente de novo ou restaure as compras.";
+"Free for %@, then %@/%@. Renews automatically until cancelled at least 24 hours before the trial ends. Manage in Settings › Apple ID › Subscriptions." = "Grátis por %@, depois %@/%@. Renova automaticamente até ser cancelada pelo menos 24 horas antes do fim do teste. Gerencie em Ajustes › Apple ID › Assinaturas.";
+"Shopping" = "Compras";
+"Food" = "Comida";
+"Coffee" = "Café";
+"Home" = "Casa";
+"Car" = "Carro";
+"Bus" = "Ônibus";
+"Utilities" = "Contas de casa";
+"Wellbeing" = "Bem-estar";
+"Health" = "Saúde";
+"Gifts" = "Presentes";
+"Travel" = "Viagem";
+"Games" = "Jogos";
+"Books" = "Livros";
+"Pets" = "Pets";
+"Treats" = "Mimos";
+"Movies" = "Filmes";
+"Fitness" = "Academia";
+"Bills" = "Contas";
+"Favorites" = "Favoritos";
