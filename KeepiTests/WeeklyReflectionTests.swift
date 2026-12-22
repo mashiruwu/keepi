@@ -38,8 +38,8 @@ final class WeeklyReflectionTests: XCTestCase {
 
     func testReflectionRules() {
         let entries = [
-            transaction("1", "McDonalds", 50, .now, "food", .impulsive, 3, true),
-            transaction("2", "Subway", 30, .now, "food", .impulsive, 3, true)
+            transaction("1", "McDonalds", 50, .now, "food", .impulsive, FeelingKind.sad.rawValue, true),
+            transaction("2", "Subway", 30, .now, "food", .impulsive, FeelingKind.uneasy.rawValue, true)
         ]
         let context = ReflectionContext(envelopes: [envelope("food", "Food")])
 
