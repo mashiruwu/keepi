@@ -1,0 +1,29 @@
+{
+  "en": { "locale": "en_US",
+    "headlines": {
+      "today": ["Log in 10 seconds,", "reflect later"],
+      "reflect": ["Was it worth it?", "Future you knows"],
+      "insights": ["See what really", "drives your spending"],
+      "journal": ["A spending journal,", "not a spreadsheet"],
+      "today-dark": ["No bank login.", "Ever."]
+    },
+    "chips": { "streak": "7 days", "worth": "Worth it", "insight": "67% worth it", "nospend": "No-spend day" } },
+  "pt-BR": { "locale": "pt_BR",
+    "headlines": {
+      "today": ["Registre em 10 segundos,", "reflita depois"],
+      "reflect": ["Valeu a pena?", "O você do futuro sabe"],
+      "insights": ["Veja o que realmente", "move seus gastos"],
+      "journal": ["Um diário de gastos,", "não uma planilha"],
+      "today-dark": ["Sem login do banco.", "Nunca."]
+    },
+    "chips": { "streak": "7 dias", "worth": "Valeu a pena", "insight": "67% valeu", "nospend": "Dia sem gastos" } },
+  "es": { "locale": "es_ES",
+    "headlines": {
+      "today": ["Registra en 10 segundos,", "reflexiona después"],
+      "reflect": ["¿Valió la pena?", "Tu yo del futuro lo sabe"],
+      "insights": ["Descubre qué impulsa", "de verdad tus gastos"],
+      "journal": ["Un diario de gastos,", "no una hoja de cálculo"],
+      "today-dark": ["Sin acceso al banco.", "Nunca."]
+    },
+    "chips": { "streak": "7 días", "worth": "Valió la pena", "insight": "67% valió", "nospend": "Día sin gastos" } }
+}
