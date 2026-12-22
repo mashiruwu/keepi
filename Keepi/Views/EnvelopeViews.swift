@@ -41,6 +41,7 @@ struct EnvelopeEditorView: View {
     @EnvironmentObject private var interactor: HomeInteractor
     @Environment(\.dismiss) private var dismiss
 
+    @FocusState private var isTyping: Bool
     private let existing: Envelope?
     var onCreated: ((Envelope) -> Void)? = nil
 
@@ -74,6 +75,8 @@ struct EnvelopeEditorView: View {
                     VStack(alignment: .leading, spacing: KSpace.s) {
                         Text("Name").font(KFont.headline).foregroundStyle(KColor.label)
                         TextField("Groceries, Fun, Bills…", text: $name)
+                            .submitLabel(.done)
+                            .focused($isTyping)
                             .font(KFont.body)
                             .disabled(existing != nil)
                             .padding(.horizontal, KSpace.m).frame(minHeight: 50)
@@ -85,6 +88,7 @@ struct EnvelopeEditorView: View {
                     VStack(alignment: .leading, spacing: KSpace.s) {
                         Text("Monthly budget").font(KFont.headline).foregroundStyle(KColor.label)
                         TextField("Optional", text: $budgetText)
+                            .focused($isTyping)
                             .keyboardType(.decimalPad)
                             .font(KFont.body.monospacedDigit())
                             .padding(.horizontal, KSpace.m).frame(minHeight: 50)
@@ -120,6 +124,7 @@ struct EnvelopeEditorView: View {
                 .padding(KSpace.screen)
                 .kReadableWidth()
             }
+            .dragDismissesKeyboard()
             .kScreenBackground()
             .safeAreaInset(edge: .bottom) {
                 Button(action: save) {
@@ -128,11 +133,18 @@ struct EnvelopeEditorView: View {
                 .buttonStyle(.kPrimary)
                 .disabled(trimmedName.isEmpty || !budgetIsValid || isSaving)
                 .padding(.horizontal, KSpace.screen).padding(.vertical, KSpace.s)
-                .background(KColor.background)
+                .background { KColor.background.ignoresSafeArea(edges: .bottom) } // also behind the keyboard's Done button
             }
             .navigationTitle(existing == nil ? "New envelope" : "Edit envelope")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                // The number pad has no key that closes it.
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { isTyping = false }.font(KFont.bodyBold)
+                }
+            }
             .alert("Something went wrong", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(errorMessage ?? "") }

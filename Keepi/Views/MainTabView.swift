@@ -193,7 +193,7 @@ private struct EntriesTabView: View {
                 .kReadableWidth()
             }
             .refreshable { interactor.loadData() }
-            .scrollDismissesKeyboard(.immediately)
+            .dragDismissesKeyboard()
             .statusBarBacking()
             .kScreenBackground()
             .toolbar(.hidden, for: .navigationBar)

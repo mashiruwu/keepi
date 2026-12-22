@@ -100,6 +100,12 @@ extension View {
         background(KColor.background.ignoresSafeArea())
     }
 
+    /// Dragging the screen always closes the keyboard, even when the content is too short to scroll.
+    /// Forms and lists close it right away; chats follow the finger (`.interactively`).
+    func dragDismissesKeyboard(_ mode: ScrollDismissesKeyboardMode = .immediately) -> some View {
+        scrollDismissesKeyboard(mode).scrollBounceBehavior(.always)
+    }
+
     /// Screens without a navigation bar: content scrolls away behind the clock and battery instead of under them.
     func statusBarBacking() -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
