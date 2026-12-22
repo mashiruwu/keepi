@@ -13,10 +13,7 @@ struct EnvelopeTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: KSpace.xs) {
-            HStack(spacing: KSpace.xs) {
-                EnvelopeBadge(icon: envelope.icon, id: envelope.id, size: 30)
-                Text(envelope.name).font(KFont.subheadlineBold).foregroundStyle(KColor.label).lineLimit(1)
-            }
+            Text(envelope.name).font(KFont.subheadlineBold).foregroundStyle(KColor.label).lineLimit(1)
             Text(KeepiFormat.currency(spent)).font(KFont.headline.monospacedDigit()).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.7)
             if let progress, let budget = envelope.monthlyBudget {
                 KProgressBar(value: progress)
@@ -29,8 +26,23 @@ struct EnvelopeTile: View {
             }
         }
         .padding(KSpace.s)
+        .padding(.top, 48)
         .frame(width: 168, alignment: .leading)
-        .background(KColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                KColor.surface
+                KTint.forID(envelope.id, large: true).frame(height: 40)
+                EnvelopeFlap().fill(KTint.forID(envelope.id, large: true)).frame(height: 24).padding(.top, 20)
+                EnvelopeFlap().stroke(KColor.label.opacity(0.12), lineWidth: 1.5).frame(height: 40)
+                Image(systemName: EnvelopeIcon.symbol(for: envelope.icon))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(KColor.label.opacity(0.8))
+                    .frame(width: 34, height: 34)
+                    .background(KColor.surface, in: Circle())
+                    .padding(.top, 18)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

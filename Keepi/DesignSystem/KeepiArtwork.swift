@@ -23,7 +23,7 @@ struct FrogMascot: View {
                 frog(t: timeline.date.timeIntervalSinceReferenceDate)
             }
         } else {
-            frog(t: 0)
+            frog(t: 1) // eyes open
         }
     }
 
@@ -331,34 +331,112 @@ struct SceneArtwork: View {
     }
 }
 
-/// Seven-day trail with stops ending in a flag; filled stops are logged days.
-struct WeekTrail: View {
+/// The last seven days as lily pads. Logged days are full pads, and the frog sits on the latest one.
+struct PondTrail: View {
     let days: [Bool] // oldest → today, count 7
+    var height: CGFloat = 104
+
+    private var frogIndex: Int { days.lastIndex(of: true) ?? 0 }
+    private var loggedToday: Bool { days.last == true }
+
     var body: some View {
         GeometryReader { geo in
-            let n = max(days.count, 1)
-            let step = geo.size.width / CGFloat(n)
-            ZStack(alignment: .leading) {
-                Capsule().fill(KColor.fill).frame(height: 4).padding(.horizontal, step / 2)
-                ForEach(Array(days.enumerated()), id: \.offset) { i, on in
-                    let isToday = i == n - 1
-                    ZStack {
-                        Circle().fill(on ? KColor.primary : KColor.surface)
-                        Circle().stroke(on ? KColor.primary : KColor.fillStrong, lineWidth: 2)
-                        if isToday {
-                            Image(systemName: on ? "flag.fill" : "flag")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(on ? KColor.onPrimary : KColor.labelTertiary)
-                        } else if on {
-                            Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(KColor.onPrimary)
-                        }
-                    }
-                    .frame(width: isToday ? 24 : 18, height: isToday ? 24 : 18)
-                    .position(x: step * (CGFloat(i) + 0.5), y: geo.size.height / 2)
-                }
+            let frog = height * 0.66
+            ZStack {
+                Canvas { ctx, size in drawPond(in: ctx, size: size) }
+                FrogMascot(mood: loggedToday ? .greeting : .calm)
+                    .frame(width: frog, height: frog)
+                    .position(x: pad(frogIndex, in: geo.size).x, y: pad(frogIndex, in: geo.size).y - frog * 0.4)
             }
         }
-        .frame(height: 26)
+        .frame(height: height)
+        .background(KTint.water)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    /// Pads zigzag gently across the water.
+    private func pad(_ index: Int, in size: CGSize) -> CGPoint {
+        let inset: CGFloat = 32
+        let step = (size.width - inset * 2) / CGFloat(max(days.count - 1, 1))
+        return CGPoint(x: inset + step * CGFloat(index), y: size.height * (index.isMultiple(of: 2) ? 0.8 : 0.62))
+    }
+
+    private func drawPond(in ctx: GraphicsContext, size: CGSize) {
+        for (x, y, w) in [(0.1, 0.2, 40.0), (0.42, 0.3, 54.0), (0.7, 0.16, 34.0), (0.3, 0.95, 46.0), (0.62, 0.93, 38.0)] {
+            var line = Path()
+            line.move(to: CGPoint(x: size.width * x, y: size.height * y))
+            line.addLine(to: CGPoint(x: size.width * x + w, y: size.height * y))
+            ctx.stroke(line, with: .color(KTint.ripple.opacity(0.7)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        for (index, on) in days.enumerated() {
+            let c = pad(index, in: size)
+            let w: CGFloat = index == days.count - 1 ? 46 : 36, h = w * 0.42
+            // A lily pad: an ellipse with a small notch.
+            var leaf = Path()
+            leaf.move(to: .zero)
+            leaf.addArc(center: .zero, radius: 1, startAngle: .degrees(-38), endAngle: .degrees(-74), clockwise: false)
+            leaf.closeSubpath()
+            leaf = leaf.applying(CGAffineTransform(translationX: c.x, y: c.y).scaledBy(x: w / 2, y: h / 2))
+            if on {
+                ctx.fill(leaf.offsetBy(dx: 0, dy: 3), with: .color(KTint.frogShade))
+                ctx.fill(leaf, with: .color(KTint.frog))
+            } else {
+                ctx.fill(leaf, with: .color(KTint.ripple.opacity(0.45)))
+                ctx.stroke(leaf, with: .color(KTint.frogShade.opacity(0.55)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            }
+        }
+    }
+}
+
+/// A paper receipt: straight top, torn zigzag bottom.
+struct ReceiptShape: Shape {
+    var tooth: CGFloat = 7
+
+    func path(in r: CGRect) -> Path {
+        let corner = KRadius.card, base = r.maxY - tooth
+        let count = max(1, Int((r.width / (tooth * 2)).rounded())), step = r.width / CGFloat(count)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: base))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + corner))
+        p.addQuadCurve(to: CGPoint(x: r.minX + corner, y: r.minY), control: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - corner, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + corner), control: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: base))
+        for i in 0..<count {
+            let x = r.maxX - step * CGFloat(i)
+            p.addLine(to: CGPoint(x: x - step / 2, y: r.maxY))
+            p.addLine(to: CGPoint(x: x - step, y: base))
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The open-flap crease at the top of an envelope.
+struct EnvelopeFlap: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: r.origin)
+        p.addLine(to: CGPoint(x: r.midX - 8, y: r.maxY - 4))
+        p.addQuadCurve(to: CGPoint(x: r.midX + 8, y: r.maxY - 4), control: CGPoint(x: r.midX, y: r.maxY + 2))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Speech bubble with its tail on the left, for things the frog says.
+struct SpeechBubble: Shape {
+    func path(in r: CGRect) -> Path {
+        let body = CGRect(x: r.minX + 10, y: r.minY, width: r.width - 10, height: r.height)
+        var p = Path(roundedRect: body, cornerRadius: KRadius.card, style: .continuous)
+        var tail = Path()
+        tail.move(to: CGPoint(x: body.minX + 1, y: r.midY - 9))
+        tail.addLine(to: CGPoint(x: r.minX, y: r.midY + 2))
+        tail.addLine(to: CGPoint(x: body.minX + 1, y: r.midY + 9))
+        tail.closeSubpath()
+        p.addPath(tail)
+        return p
     }
 }

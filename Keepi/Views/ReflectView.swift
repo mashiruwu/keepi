@@ -61,7 +61,9 @@ struct ReflectView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: KSpace.l) {
-                    KScreenHeader(title: "Reflect", subtitle: subtitle)
+                    KScreenHeader(title: "Reflect", subtitle: subtitle) {
+                        if current != nil { FrogMascot(mood: feeling == nil ? .thinking : .greeting).frame(width: 72, height: 72) }
+                    }
                     if !premiumManager.canUse(.reviewInbox), !draftManager.drafts.isEmpty { lockedImportsBanner }
                     if let item = current {
                         form(for: item)
@@ -176,17 +178,26 @@ struct ReflectView: View {
     @ViewBuilder private func summary(for item: ReflectionItem) -> some View {
         switch item {
         case .transaction(let entry):
-            HStack(spacing: KSpace.s) {
-                EnvelopeBadge(icon: interactor.listEnvelopes.first { $0.id == entry.envelopeId }?.icon ?? "", id: entry.envelopeId, size: 48)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.name).font(KFont.title3).foregroundStyle(KColor.label).lineLimit(2)
-                    Text("\(interactor.getEnvelopeNameById(id: entry.envelopeId)) · \(entry.date.formatted(date: .abbreviated, time: .shortened))")
-                        .font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+            VStack(alignment: .leading, spacing: KSpace.m) {
+                HStack(spacing: KSpace.s) {
+                    EnvelopeBadge(icon: interactor.listEnvelopes.first { $0.id == entry.envelopeId }?.icon ?? "", id: entry.envelopeId, size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name).font(KFont.title3).foregroundStyle(KColor.label).lineLimit(2)
+                        Text(interactor.getEnvelopeNameById(id: entry.envelopeId)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                    }
                 }
-                Spacer(minLength: KSpace.xs)
-                Text(KeepiFormat.currency(entry.value)).font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.label)
+                Line().stroke(KColor.fillStrong, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])).frame(height: 1.5)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(entry.date.formatted(date: .abbreviated, time: .shortened)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
+                    Spacer(minLength: KSpace.xs)
+                    Text(KeepiFormat.currency(entry.value)).font(KFont.title.monospacedDigit()).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.6)
+                }
             }
-            .kCard()
+            .padding(KSpace.m)
+            .padding(.bottom, KSpace.xs)
+            .background(KColor.surface, in: ReceiptShape())
+            .kElevation()
+            .accessibilityElement(children: .combine)
         case .draft(let draft):
             VStack(alignment: .leading, spacing: KSpace.s) {
                 HStack {
@@ -225,11 +236,11 @@ struct ReflectView: View {
                 KMotion.perform { skippedIDs.removeAll { $0 == id }; skippedIDs.append(id) }
             }
             .buttonStyle(.kSecondary)
-            .frame(maxWidth: 140)
+            .frame(maxWidth: 110)
             .disabled(pendingItems.count < 2 || isSaving)
 
             Button { if let current { save(current) } } label: {
-                HStack { if isSaving { ProgressView().tint(KColor.onPrimary) }; Text(feeling == nil ? "Pick a feeling" : "Save") }
+                HStack { if isSaving { ProgressView().tint(KColor.onPrimary) }; Text(feeling == nil ? "Pick a feeling" : "Save").lineLimit(1).minimumScaleFactor(0.8) }
             }
             .buttonStyle(.kPrimary)
             .disabled(feeling == nil || isSaving)
@@ -384,5 +395,11 @@ struct ReflectView: View {
         if let category = draft.originalCategory?.trimmingCharacters(in: .whitespacesAndNewlines), !category.isEmpty {
             interactor.rulesListManager.saveMapping(ExternalCategoryMapping(sourceCategory: category, envelopeID: envelopeId))
         }
+    }
+}
+
+private struct Line: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
     }
 }

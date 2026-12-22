@@ -136,7 +136,8 @@ struct PremiumInsightsView: View {
             VStack(spacing: KSpace.xs) {
                 ForEach(Array(patterns.enumerated()), id: \.element.id) { index, pattern in
                     if index == 0 || isPlus {
-                        patternRow(pattern).kEntrance(delay: Double(index) * 0.04)
+                        Group { if index == 0 { frogSays(pattern) } else { patternRow(pattern) } }
+                            .kEntrance(delay: Double(index) * 0.04)
                     }
                 }
                 if !isPlus && patterns.count > 1 {
@@ -155,6 +156,18 @@ struct PremiumInsightsView: View {
                 }
             }
         }
+    }
+
+    /// The strongest pattern comes from the frog itself.
+    private func frogSays(_ p: SpendingPattern) -> some View {
+        HStack(spacing: KSpace.xs) {
+            FrogMascot(mood: .greeting).frame(width: 92, height: 92)
+            Text(p.text).font(KFont.headline).foregroundStyle(KColor.label).fixedSize(horizontal: false, vertical: true)
+                .padding(KSpace.m).padding(.leading, 10)
+                .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
+                .background(KTint.mint, in: SpeechBubble())
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func patternRow(_ p: SpendingPattern) -> some View {
