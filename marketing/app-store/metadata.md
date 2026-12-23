@@ -1,9 +1,9 @@
 # Keepi 3.0: store copy
 
-Copy for the redesigned app on `feat/deep-redesign`. Images: `screenshots/<lang>/1-5` (iPhone 6.9", 1320 x 2868), made with `capture.sh` + `compose.sh`.
+Images: `screenshots/<lang>/1-5` (iPhone 6.9", 1320 x 2868) and `screenshots-ipad/<lang>/1-5` (iPad 13", 2064 x 2752), made with `capture.sh` + `compose.sh`.
 
 Before publishing:
-- Keepi Plus products exist in App Store Connect (22/12/2026), group "premium" (display name Keepi Plus): `premiumMonthly` US$5.99/month (R$39.90 in Brazil), `keepiPlusYearly` US$24.99/year, `keepiPlusLifetime` US$49.99 non-consumable. All are available in 175 countries and named in en-US, pt-BR, es-MX and es-ES. Each still needs a review screenshot (the paywall) and must be submitted together with the new app version.
+- Keepi Plus products exist in App Store Connect (22/12/2026), group "premium" (display name Keepi Plus): `premiumMonthly` US$5.99/month (R$39.90 in Brazil), `keepiPlusYearly` US$24.99/year, `keepiPlusLifetime` US$49.99 non-consumable. All are available in 175 countries and named in en-US, pt-BR, es-MX and es-ES. Each has its review screenshot (the paywall) and must be submitted together with version 3.0. There is no free trial set up; the app shows one by itself if it is created.
 - Privacy policy: https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md (public). Terms: Apple's standard EULA.
 - App Privacy labels: an anonymous user id, and financial info (entries the user types), linked to the user for app functionality only, no tracking.
 
@@ -28,6 +28,9 @@ Keepi Plus unlocks every insight (feelings, impulses and regret by envelope), th
 
 Keepi Plus is available monthly or yearly, with automatic renewal, or as a one-time lifetime purchase. Cancel anytime in Settings › Apple ID › Subscriptions at least 24 hours before the period ends.
 
+Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy: https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md
+
 **What's new:** A brand new Keepi: a calmer design with a friendly frog, 10-second logging, "Still worth it?" check-ins, streaks that count no-spend days, a new widget, Shortcuts, and Portuguese and Spanish.
 
 ## Português (Brasil)
@@ -51,6 +54,9 @@ O Keepi Plus libera todos os insights (sentimentos, impulsos e arrependimento po
 
 O Keepi Plus está disponível por mês ou por ano, com renovação automática, ou como compra única vitalícia. Cancele quando quiser em Ajustes › Apple ID › Assinaturas, pelo menos 24 horas antes do fim do período.
 
+Termos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacidade: https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md
+
 **Novidades:** Um Keepi novinho: design mais calmo com um sapinho simpático, registro em 10 segundos, a pergunta "Ainda valeu a pena?", sequências que contam dias sem gastos, widget novo, Atalhos e versão em português e espanhol.
 
 ## Español (España y Latinoamérica)
@@ -73,5 +79,8 @@ Keepi es un diario de gastos, no una hoja de cálculo. Registra lo que compraste
 Keepi Plus desbloquea todos los insights (sentimientos, impulsos y arrepentimiento por sobre), la revisión semanal, la importación de extractos y los sobres inteligentes. El registro, los sobres, las reflexiones y las rachas siguen gratis.
 
 Keepi Plus está disponible por mes o por año, con renovación automática, o como compra única de por vida. Cancela cuando quieras en Ajustes › ID de Apple › Suscripciones al menos 24 horas antes de que termine el periodo.
+
+Términos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacidad: https://github.com/mashiruwu/keepi/blob/main/PRIVACY.md
 
 **Novedades:** Un Keepi totalmente nuevo: diseño más tranquilo con una ranita simpática, registro en 10 segundos, la pregunta "¿Aún valió la pena?", rachas que cuentan los días sin gastos, widget nuevo, Atajos y versión en portugués y español.
