@@ -23,6 +23,7 @@ enum ReflectionItem: Identifiable, Equatable {
 
 /// One purchase at a time: how did it feel, was it planned, worth it?
 struct ReflectView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var interactor: HomeInteractor
     @EnvironmentObject private var premiumManager: StoreKitPremiumManager
     @ObservedObject private var draftManager = DraftManager.shared
@@ -187,9 +188,9 @@ struct ReflectView: View {
                     }
                 }
                 Line().stroke(KColor.fillStrong, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5])).frame(height: 1.5)
-                HStack(alignment: .firstTextBaseline) {
+                KAdaptiveRow(alignment: .firstTextBaseline) {
                     Text(entry.date.formatted(date: .abbreviated, time: .shortened)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
-                    Spacer(minLength: KSpace.xs)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: KSpace.xs) }
                     Text(KeepiFormat.currency(entry.value)).font(KFont.title.monospacedDigit()).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.6)
                 }
             }
@@ -236,15 +237,16 @@ struct ReflectView: View {
                 KMotion.perform { skippedIDs.removeAll { $0 == id }; skippedIDs.append(id) }
             }
             .buttonStyle(.kSecondary)
-            .frame(maxWidth: 110)
+            .frame(maxWidth: typeSize.isAccessibilitySize ? 140 : 110)
             .disabled(pendingItems.count < 2 || isSaving)
 
             Button { if let current { save(current) } } label: {
-                HStack { if isSaving { ProgressView().tint(KColor.onPrimary) }; Text(feeling == nil ? "Pick a feeling" : "Save").lineLimit(1).minimumScaleFactor(0.8) }
+                HStack { if isSaving { ProgressView().tint(KColor.onPrimary) }; Text(feeling == nil ? "Pick a feeling" : "Save").lineLimit(typeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.8) }
             }
             .buttonStyle(.kPrimary)
             .disabled(feeling == nil || isSaving)
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1) // the bar stays in one line and leaves room to read
         .padding(.horizontal, KSpace.screen)
         .padding(.vertical, KSpace.s)
         .background { KColor.background.ignoresSafeArea(edges: .bottom) } // also behind the keyboard's Done button

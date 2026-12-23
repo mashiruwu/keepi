@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Compact envelope tile (strip on the Entries screen)
 
 struct EnvelopeTile: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let envelope: Envelope
     let spent: Decimal
 
@@ -20,14 +21,14 @@ struct EnvelopeTile: View {
                 Text(progress > 1 ? String(localized: "Over by \(KeepiFormat.currency(spent - budget))") : String(localized: "\(KeepiFormat.currency(budget - spent)) left"))
                     .font(KFont.footnote)
                     .foregroundStyle(progress > 1 ? KColor.warning : KColor.labelSecondary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
             } else {
                 Text("No budget").font(KFont.footnote).foregroundStyle(KColor.labelTertiary)
             }
         }
         .padding(KSpace.s)
         .padding(.top, 48)
-        .frame(width: 168, alignment: .leading)
+        .frame(width: typeSize.isAccessibilitySize ? 290 : 168, alignment: .leading)
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 KColor.surface

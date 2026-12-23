@@ -25,6 +25,7 @@ enum InsightsPeriod: CaseIterable {
 }
 
 struct PremiumInsightsView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var interactor: HomeInteractor
     @EnvironmentObject private var premiumManager: StoreKitPremiumManager
     @ObservedObject private var draftManager = DraftManager.shared
@@ -48,7 +49,7 @@ struct PremiumInsightsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: KSpace.l) {
                     KScreenHeader(title: "Insights", subtitle: "The story behind your spending")
-                    HStack(spacing: KSpace.xs) {
+                    KAdaptiveRow(spacing: KSpace.xs) {
                         ForEach(InsightsPeriod.allCases, id: \.self) { p in
                             KChip(title: p.title, isSelected: period == p) { period = p }
                         }
@@ -90,13 +91,13 @@ struct PremiumInsightsView: View {
     private var summary: some View {
         let progress = expenses.isEmpty ? 0 : Double(reflected.count) / Double(expenses.count)
         return VStack(alignment: .leading, spacing: KSpace.m) {
-            HStack(alignment: .firstTextBaseline) {
+            KAdaptiveRow(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Spent").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
                     Text(KeepiFormat.currency(total)).font(KFont.amountHero).foregroundStyle(KColor.label).lineLimit(1).minimumScaleFactor(0.6)
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
+                if !typeSize.isAccessibilitySize { Spacer() }
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                     Text("Worth it").font(KFont.subheadlineBold).foregroundStyle(KColor.labelSecondary)
                     Text(worthItShare).font(KFont.title3.monospacedDigit()).foregroundStyle(KColor.primary)
                 }

@@ -138,7 +138,7 @@ struct Artwork: View {
         return min(42, 392 / longest * 100)
     }
 
-    private var header: some View {
+    var header: some View {
         ZStack(alignment: .top) {
             VStack(spacing: -2) {
                 ForEach(headline, id: \.self) { Text(verbatim: $0).font(.kp(headlineSize, .black)).lineLimit(1).fixedSize() }
@@ -205,6 +205,38 @@ struct Artwork: View {
     }
 }
 
+struct Tablet: View {
+    let screen: NSImage
+    let width: CGFloat
+    var body: some View {
+        Image(nsImage: screen).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+            .frame(width: width - 40)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .padding(20)
+            .background(Color.ink, in: RoundedRectangle(cornerRadius: 44, style: .continuous))
+            .shadow(color: .ink.opacity(0.22), radius: 34, y: 18)
+    }
+}
+
+/// The same artwork on an iPad 13" canvas.
+struct TabletArtwork: View {
+    let artwork: Artwork
+
+    var body: some View {
+        let size = CGSize(width: 1032, height: 1376)
+        ZStack(alignment: .top) {
+            artwork.theme.background
+            BackCard(color: artwork.theme.left, size: CGSize(width: 620, height: 760), angle: -16).offset(x: -size.width * 0.42, y: 500)
+            BackCard(color: artwork.theme.right, size: CGSize(width: 600, height: 740), angle: 17).offset(x: size.width * 0.43, y: 700)
+            Tablet(screen: artwork.screen, width: 800).offset(y: 520)
+            artwork.header.scaleEffect(1.55, anchor: .top)
+        }
+        .frame(width: size.width, height: size.height).clipped()
+        .environment(\.locale, Locale(identifier: artwork.content.locale))
+        .environment(\.colorScheme, .light)
+    }
+}
+
 @main
 struct Compose {
     @MainActor static func write(_ view: some View, scale: CGFloat, to path: String) throws {
@@ -226,8 +258,13 @@ struct Compose {
             for (index, item) in Theme.shots.enumerated() {
                 let photo = "\(arguments[2])/\(language)-\(item.name).png"
                 guard let screen = NSImage(contentsOfFile: photo) else { print("missing \(photo)"); continue }
-                try write(Artwork(shot: item.name, theme: item.theme, content: content, screen: screen), scale: 3,
-                          to: "\(arguments[3])/\(language)/\(index + 1)-\(item.name).png")
+                let artwork = Artwork(shot: item.name, theme: item.theme, content: content, screen: screen)
+                let path = "\(arguments[3])/\(language)/\(index + 1)-\(item.name).png"
+                if screen.size.width / screen.size.height > 0.7 { // iPad photo: 2064 x 2752
+                    try write(TabletArtwork(artwork: artwork), scale: 2, to: path)
+                } else {
+                    try write(artwork, scale: 3, to: path)
+                }
             }
         }
     }

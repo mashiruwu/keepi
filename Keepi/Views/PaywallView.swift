@@ -4,6 +4,7 @@ import StoreKit
 struct PaywallView: View {
     @EnvironmentObject private var store: StoreKitPremiumManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var selectedID: String?
     @State private var isPurchasing = false
@@ -22,8 +23,9 @@ struct PaywallView: View {
             ScrollView {
                 VStack(spacing: KSpace.l) {
                     hero
-                    benefits
                     plans
+                    if typeSize.isAccessibilitySize { finePrint } // leaves the bar with only the button
+                    benefits
                     if let errorMessage {
                         Text(errorMessage).font(KFont.footnote.weight(.semibold)).foregroundStyle(KColor.error).multilineTextAlignment(.center)
                     }
@@ -58,8 +60,8 @@ struct PaywallView: View {
     private var hero: some View {
         VStack(spacing: KSpace.s) {
             ZStack {
-                Circle().fill(KTint.mint).frame(width: 150, height: 150)
-                FrogMascot(mood: .celebrating).frame(width: 150, height: 150)
+                Circle().fill(KTint.mint).frame(width: 96, height: 96)
+                FrogMascot(mood: .celebrating).frame(width: 96, height: 96)
             }
             Text("KEEPI PLUS").font(KFont.caption).tracking(1.6).foregroundStyle(KColor.primary)
             Text("Understand why you spend").font(KFont.title).foregroundStyle(KColor.label).multilineTextAlignment(.center)
@@ -125,7 +127,7 @@ struct PaywallView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(isSelected ? KColor.primary : KColor.fillStrong)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: KSpace.xs) {
+                    KAdaptiveRow(spacing: KSpace.xs) {
                         Text(planTitle(product)).font(KFont.headline).foregroundStyle(KColor.label)
                         if let badge = badge(product) {
                             Text(badge).font(KFont.caption).foregroundStyle(KColor.onPrimary)
@@ -133,11 +135,12 @@ struct PaywallView: View {
                                 .background(KColor.primary, in: Capsule())
                         }
                     }
+                    if typeSize.isAccessibilitySize { price(product) }
                     Text(planDetail(product)).font(KFont.footnote).foregroundStyle(KColor.labelSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: KSpace.xs)
-                Text(product.displayPrice).font(KFont.headline.monospacedDigit()).foregroundStyle(KColor.label)
+                if !typeSize.isAccessibilitySize { price(product) }
             }
             .padding(KSpace.m)
             .background(KColor.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -155,11 +158,27 @@ struct PaywallView: View {
                 }
                 .buttonStyle(.kPrimary)
                 .disabled(isPurchasing || isRestoring)
+            }
+            if !typeSize.isAccessibilitySize { finePrint }
+        }
+        .padding(.horizontal, KSpace.screen)
+        .padding(.top, KSpace.s)
+        .background(KColor.background)
+        .kReadableWidth()
+    }
+
+    private func price(_ product: Product) -> some View {
+        Text(product.displayPrice).font(KFont.headline.monospacedDigit()).foregroundStyle(KColor.label)
+    }
+
+    private var finePrint: some View {
+        VStack(spacing: KSpace.xs) {
+            if let product = selected {
                 Text(disclosure(product))
                     .font(KFont.footnote).foregroundStyle(KColor.labelSecondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HStack(spacing: KSpace.m) {
+            KAdaptiveRow(spacing: KSpace.m) {
                 Button(isRestoring ? "Restoring…" : "Restore purchases") { restore() }
                     .disabled(isPurchasing || isRestoring)
                 Link("Terms", destination: termsURL)
@@ -169,10 +188,6 @@ struct PaywallView: View {
             .foregroundStyle(KColor.primary)
             .frame(minHeight: KSpace.minTap)
         }
-        .padding(.horizontal, KSpace.screen)
-        .padding(.top, KSpace.s)
-        .background(KColor.background)
-        .kReadableWidth()
     }
 
     // MARK: Copy

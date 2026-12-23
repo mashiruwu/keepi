@@ -1,5 +1,5 @@
 #!/bin/bash
-# Draws the App Store images (iPhone 6.9", 1320 x 2868) from the photos capture.sh took.
+# Draws the App Store images (iPhone 6.9", 1320 x 2868, or iPad 13", 2064 x 2752, by the photo) from the photos capture.sh took.
 # Usage: compose.sh <screens-dir> <out-dir>
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT

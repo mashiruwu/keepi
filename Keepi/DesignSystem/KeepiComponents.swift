@@ -161,6 +161,22 @@ extension KScreenHeader where Trailing == EmptyView {
     }
 }
 
+// MARK: - Side by side, or stacked with accessibility text sizes
+
+struct KAdaptiveRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat = KSpace.s
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: KSpace.xs))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout { content }
+    }
+}
+
 // MARK: - Choice chip (neutral until chosen)
 
 struct KChip: View {
@@ -264,6 +280,7 @@ struct KStateView: View {
 // MARK: - Entry row (compact, two lines)
 
 struct EntryRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject var entry: TransactionModel
     let envelopeName: String
     var showsDate = false
@@ -272,24 +289,24 @@ struct EntryRow: View {
         HStack(spacing: KSpace.s) {
             leading
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: KSpace.xs) {
+                KAdaptiveRow(alignment: .firstTextBaseline, spacing: KSpace.xs) {
                     Text(entry.name.isEmpty ? String(localized: "Untitled") : entry.name)
                         .font(KFont.bodyBold)
                         .foregroundStyle(KColor.label)
-                        .lineLimit(1)
-                    Spacer(minLength: KSpace.xs)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: KSpace.xs) }
                     Text(amountText)
                         .font(KFont.amountRow)
                         .foregroundStyle(KColor.amount(entry.type))
                         .lineLimit(1)
                         .layoutPriority(1)
                 }
-                HStack(spacing: 6) {
+                KAdaptiveRow(spacing: 6) {
                     Text(secondLine)
                         .font(KFont.footnote)
                         .foregroundStyle(KColor.labelSecondary)
-                        .lineLimit(1)
-                    Spacer(minLength: 0)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     if entry.type == .expense && !entry.reflectionCompleted {
                         Text("Reflect")
                             .font(KFont.caption)

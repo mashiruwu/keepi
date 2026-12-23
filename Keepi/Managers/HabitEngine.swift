@@ -250,9 +250,9 @@ enum PatternEngine {
         var result: [SpendingPattern] = []
 
         // 1. Impulsive purchases that turned out to be regretted.
-        let impulsive = expenses.filter { $0.spendingIntent == .impulsive && $0.worthIt != nil }
+        let impulsive = expenses.filter { $0.spendingIntent == .impulsive }
         if impulsive.count >= 2 {
-            let pct = percent(impulsive.filter { $0.worthIt == false }.count, of: impulsive.count)
+            let pct = percent(impulsive.filter(\.isRegretted).count, of: impulsive.count)
             if pct >= 40 {
                 result.append(SpendingPattern(id: "impulse-regret", text: String(localized: "\(pct)% of your impulsive purchases weren't worth it."), symbol: "bolt.fill"))
             }

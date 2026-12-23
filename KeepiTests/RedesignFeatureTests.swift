@@ -116,6 +116,14 @@ final class PatternEngineTests: XCTestCase {
         XCTAssertTrue(patterns.contains { $0.id == "regret-envelope" && $0.text.contains("Fun") })
     }
 
+    /// The sentence and the "Impulsive" tile show the same share: unanswered purchases count by their feeling.
+    func testImpulseRegretCountsUnansweredPurchases() {
+        var entries = (0..<4).map { TransactionModel(id: "no\($0)", name: "x", value: 10, feeling: 1, worthIt: false, spendingIntent: .impulsive) }
+        entries.append(TransactionModel(id: "good", name: "y", value: 5, feeling: 4, spendingIntent: .impulsive))
+        let patterns = PatternEngine.patterns(for: entries) { $0 }
+        XCTAssertTrue(patterns.contains { $0.id == "impulse-regret" && $0.text.contains("80") })
+    }
+
     func testIgnoresIncomeAndPendingEntries() {
         var entries = (0..<5).map { TransactionModel(id: "inc\($0)", name: "x", value: 5, type: .income) }
         entries += (0..<5).map { TransactionModel(id: "p\($0)", name: "x", value: 5, reflectionCompleted: false) }
